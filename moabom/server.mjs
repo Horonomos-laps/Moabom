@@ -4,16 +4,23 @@ import { extname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { attachment, FILE_LIMIT, mediaRange } from './media.mjs'
+import { classActivity, classNews, classPermissions, classRoster, recentClassNews, rosterCsv } from './class-tools.mjs'
+import {
+  addInstructor, answerClassInvite, approveTeacher, canManageInstructors, classInvitesFor, instructors,
+  offerClass, outgoingInvites, pendingTeachers, recordStudentClearance, removeInstructor, restrictionFor
+} from './access.mjs'
+import { registrationFor } from './registration.mjs'
+import { lessonInput, saveLesson, timetableFor } from './timetable.mjs'
 import { cleanJpeg } from './jpeg.mjs'
 import { googleTranslate } from './translate.mjs'
 import { accountActivity, accountNotices, archiveReminders, libraryFor, notify, profileOf, publicAccount, visitBoard } from './account.mjs'
 import { ARCHIVE_AGE, archiveDigest, archiveFolder, archivePath, makeArchive, readArchive } from './archive.mjs'
 import { bundleChunks } from './bundle.mjs'
-import { checkPassword, digest, easyPassword, Limiter, MIN_PASSWORD, newSession, newToken, openStore, SESSION_MS, sessionOf, setUser, userName, validName } from './store.mjs'
+import { checkPassword, completeRegistration, digest, easyPassword, Limiter, MIN_PASSWORD, newSession, newToken, openStore, prepareUserChange, SESSION_MS, sessionOf, setUser, userName, validName } from './store.mjs'
 
 const root = import.meta.dirname
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8' }
-const STATIC = ['style.css', 'app.js', 'words.js', 'words-extra.js', 'personal-words.js', 'compress.js', 'keep.js', 'mediabunny.js', 'mediabunny-LICENSE.txt', 'qrcode.js', 'icon.svg', 'welcome.jpg', 'spring.jpg', 'hills.jpg', 'shore.jpg', 'fonts/latin.woff2', 'fonts/vietnamese.woff2', 'fonts/cyrillic.woff2', 'fonts/latin-ext.woff2', 'fonts/cyrillic-ext.woff2', 'fonts/korean.woff2',
+const STATIC = ['style.css', 'app.js', 'today.js', 'planner.js', 'study.js', 'schedule.js', 'practice.js', 'news.js', 'demo-locale.js', 'words.js', 'words-extra.js', 'personal-words.js', 'compress.js', 'keep.js', 'mediabunny.js', 'mediabunny-LICENSE.txt', 'qrcode.js', 'icon.svg', 'welcome.jpg', 'spring.jpg', 'hills.jpg', 'shore.jpg', 'fonts/latin.woff2', 'fonts/vietnamese.woff2', 'fonts/cyrillic.woff2', 'fonts/latin-ext.woff2', 'fonts/cyrillic-ext.woff2', 'fonts/korean.woff2',
   ...['latin', 'latin-ext', 'vietnamese', 'cyrillic', 'cyrillic-ext'].map(name => `fonts/nunito-${name}.woff2`)]
 const BOARD_THEMES = ['notebook', 'spring', 'hills', 'shore']
 export const COLORS = ['kem', 'suong', 'hong', 'la', 'tim', 'dem', ...BOARD_THEMES]
@@ -122,9 +129,11 @@ function image(value) {
 export function createApp({ dataDir = join(root, 'data'), secure = false, trustProxy = false, postsPer10Min = 12, translate = null, translateMonthly = 450_000, demo = null, publicOrigin, archiveDir } = {}) {
   const siteOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined
   const store = openStore(dataDir)
-  const page = readFileSync(join(root, 'public/index.html'))
+  const markup = readFileSync(join(root, 'public/index.html'), 'utf8')
+  const page = demo ? markup.replace('<html lang="ko">', '<html lang="ko" data-demo>') : markup
   const files = new Map(STATIC.map(name => ['/' + name, { type: TYPES[extname(name)], body: readFileSync(join(root, 'public', name)) }]))
   const loginLimit = new Limiter(8, 15), postLimit = new Limiter(postsPer10Min, 10), networkLimit = new Limiter(300, 10), commentLimit = new Limiter(30, 10)
+  const registrationLimit = new Limiter(60, 15)
   const listeners = new Map()
 
   const setCookie = (res, name, value, ms) =>
@@ -157,17 +166,26 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
   }
 
   const isTeacher = user => user?.role === 'gv'
-  const inClass = (id, user) => isTeacher(user) || (!!user && !!store.get('SELECT 1 FROM members WHERE class = ? AND user = ?', id, user.name))
+  const schoolTeacher = user => isTeacher(user) && !user.scoped
+  const teachesClass = (id, user) => isTeacher(user) && (schoolTeacher(user) ||
+    !!store.get('SELECT 1 FROM class_instructors WHERE class = ? AND teacher = ?', id ?? null, user.name))
+  const inClass = (id, user) => teachesClass(id, user) || (!!user && !!store.get('SELECT 1 FROM members WHERE class = ? AND user = ?', id, user.name))
   const canRead = (board, user) => !!board.public || inClass(board.class, user)
   function needClass(id, user) {
     if (!user) throw new HttpError(401, 'e_user')
     if (!inClass(id, user)) throw new HttpError(403, 'e_notMember')
   }
+  const needClassPermission = (classId, user, feature) => {
+    if (!teachesClass(classId, user) && !classPermissions(store, classId, user.name)[feature])
+      throw new HttpError(403, 'e_featureRestricted')
+  }
   const owns = (post, user) => !!user && post.author === user.name
-  const canEdit = (post, user) => isTeacher(user) || owns(post, user)
+  const canEdit = (post, user, classId = post.class) => teachesClass(classId, user) || owns(post, user)
 
   function listPosts(board, user, source = store) {
-    const teacher = isTeacher(user), name = user?.name ?? ''
+    const teacher = teachesClass(board.class, user), name = user?.name ?? ''
+    const saved = new Set(!board.onDrive && user ? store.all(`SELECT s.post FROM saved_posts s
+      JOIN posts p ON p.id = s.post WHERE s.user = ? AND p.board = ?`, name, board.id).map(row => row.post) : [])
     return source.all(`SELECT p.*, i.key, i.width, i.height, f.note AS feedback, m.key AS mediaKey, m.name AS mediaName, m.type AS mediaType,
         (SELECT count(*) FROM hearts h WHERE h.post = p.id) AS hearts,
         (SELECT count(*) FROM comments c WHERE c.post = p.id) AS comments,
@@ -178,7 +196,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     name, board.id, name, teacher ? 1 : 0).map(p => ({
       id: p.id, title: p.title, body: p.body, pen: p.pen, lang: p.lang, link: p.link, paper: p.paper,
       col: Math.min(p.col, Math.max(board.columns.length - 1, 0)), approved: !!p.approved, pinned: !!p.pinned, created: p.created,
-      hearts: p.hearts, comments: p.comments, loved: !!p.loved, mine: owns(p, user), edit: !board.onDrive && canEdit(p, user),
+      hearts: p.hearts, comments: p.comments, loved: !!p.loved, saved: saved.has(p.id), mine: owns(p, user), edit: !board.onDrive && canEdit(p, user, board.class),
       // Bút danh hiện với mọi người, tên tài khoản chỉ giáo viên thấy.
       ...teacher && { author: p.author },
       ...(teacher || owns(p, user)) && { canReturn: !p.approved && !!p.author && !p.feedback, feedback: p.feedback },
@@ -310,7 +328,10 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     const method = req.method
     const user = sessionOf(store, cookie(req, 'sid')), teacher = isTeacher(user)
     const needUser = () => { if (!user) throw new HttpError(401, 'e_user') }
-    const needTeacher = () => { needUser(); if (!teacher) throw new HttpError(403, 'e_teacher') }
+    const needTeacher = classId => {
+      needUser()
+      if (!teacher || (classId !== undefined && !teachesClass(classId, user))) throw new HttpError(403, 'e_teacher')
+    }
     let m
 
     if (demo && path === '/api/demo' && method === 'GET') return json(res, { board: demo.board })
@@ -322,6 +343,25 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       setCookie(res, 'sid', newSession(store, name), SESSION_MS)
       return json(res, { ok: true })
     }
+    if (path === '/api/register' && method === 'POST') {
+      if (!registrationLimit.allow(clientIP(req))) throw new HttpError(429, 'e_wait')
+      const body = await readBody(req)
+      const name = userName(text(body.name, 40)), { role, password } = body
+      if (role !== 'gv' && role !== 'hs') throw new HttpError(400, 'e_bad')
+      if (!validName(name)) throw new HttpError(400, 'e_names')
+      if (typeof password !== 'string' || password.length < MIN_PASSWORD) throw new HttpError(400, 'e_short')
+      if (password.length > 500) throw new HttpError(400, 'e_long')
+      const registration = registrationFor(role, body.birthDate)
+      if (!registration) throw new HttpError(400, 'e_birthDate')
+      if (registration.under14) throw new HttpError(403, 'e_under14')
+      const { role: accountRole, schoolLevel } = registration
+      const created = await setUser(store, name, registration.role, password, { onlyNew: true, registration })
+      if (!created && !await completeRegistration(store, name, password, registration))
+        throw new HttpError(409, 'e_usernameUsed')
+      const pending = accountRole === 'gv'
+      if (!pending) setCookie(res, 'sid', newSession(store, name), SESSION_MS)
+      return json(res, { role: accountRole, schoolLevel, ...pending && { pending } }, created ? 201 : 200)
+    }
     if (path === '/api/login' && method === 'POST') {
       const body = await readBody(req)
       const name = text(body.name, 40), key = clientIP(req) + '|' + userName(name)
@@ -329,7 +369,26 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       const found = await checkPassword(store, name, secret(body.password))
       if (!found) throw new HttpError(401, 'e_login')
       loginLimit.reset(key)
+      const restriction = restrictionFor(store, found.name)
+      if (restriction) throw new HttpError(403, restriction)
       setCookie(res, 'sid', newSession(store, found.name), SESSION_MS)
+      return json(res, { ok: true })
+    }
+    if (path === '/api/teacher-approvals' || (m = /^\/api\/teacher-approvals\/([^/]+)$/.exec(path))) {
+      needTeacher()
+      if (!schoolTeacher(user)) throw new HttpError(403, 'e_teacher')
+      if (path === '/api/teacher-approvals' && method === 'GET') return json(res, { teachers: pendingTeachers(store) })
+      if (m && method === 'POST') {
+        const { verified } = await readBody(req)
+        if (verified !== true) throw new HttpError(400, 'e_teacherVerification')
+        if (!approveTeacher(store, decoded(m[1]), user.name)) throw new HttpError(404, 'e_missing')
+        return json(res, { ok: true })
+      }
+    }
+    if ((m = /^\/api\/class-invites\/(\d{1,15})\/(accept|decline)$/.exec(path)) && method === 'POST') {
+      needUser()
+      if (teacher) throw new HttpError(403, 'e_inviteGone')
+      if (!answerClassInvite(store, +m[1], user.name, m[2] === 'accept')) throw new HttpError(404, 'e_inviteGone')
       return json(res, { ok: true })
     }
     if (path === '/api/logout' && method === 'POST') {
@@ -402,6 +461,9 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     }
     if ((m = /^\/api\/library\/boards\/([\w-]+)\/restore$/.exec(path)) && method === 'POST') {
       needTeacher()
+      const board = store.get('SELECT class FROM boards WHERE slug = ?', m[1])
+      if (!board) throw new HttpError(404, 'e_missing')
+      needTeacher(board.class)
       const { changes } = store.run('UPDATE board_shelf SET trashed = NULL WHERE trashed IS NOT NULL AND board = (SELECT id FROM boards WHERE slug = ?)', m[1])
       if (!changes) throw new HttpError(404, 'e_missing')
       return json(res, { ok: true })
@@ -410,15 +472,40 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       needUser()
       return json(res, {
         user: publicAccount(store, user),
+        ...!teacher && { invitations: classInvitesFor(store, user.name) },
+        lessons: timetableFor(store, user, schoolTeacher(user)),
+        news: recentClassNews(store, user, schoolTeacher(user)),
         classes: store.all(`SELECT c.*, (SELECT count(*) FROM live_boards b WHERE b.class = c.id) AS boards,
             (SELECT count(*) FROM members m WHERE m.class = c.id) AS students,
             (SELECT count(*) FROM posts p JOIN live_boards b ON b.id = p.board WHERE b.class = c.id AND NOT p.approved
               AND NOT EXISTS (SELECT 1 FROM post_feedback f WHERE f.post = p.id)) AS waiting
-          FROM classes c WHERE ? OR EXISTS (SELECT 1 FROM members m WHERE m.class = c.id AND m.user = ?) ORDER BY c.archived, c.id DESC`,
-        teacher ? 1 : 0, user.name).map(c => ({
-          id: c.id, name: c.name, archived: !!c.archived, boards: c.boards, ...teacher && { students: c.students, waiting: c.waiting }
+          FROM classes c WHERE ? OR EXISTS (SELECT 1 FROM members m WHERE m.class = c.id AND m.user = ?)
+            OR EXISTS (SELECT 1 FROM class_instructors ct WHERE ct.class = c.id AND ct.teacher = ?)
+          ORDER BY c.archived, c.id DESC`,
+        schoolTeacher(user) ? 1 : 0, user.name, user.name).map(c => ({
+          id: c.id, name: c.name, archived: !!c.archived, boards: c.boards,
+          ...teachesClass(c.id, user) && { students: c.students, waiting: c.waiting }
         }))
       })
+    }
+    if ((m = /^\/api\/classes\/(\d{1,15})\/lessons(?:\/(\d{1,15}))?$/.exec(path))) {
+      const cls = Number(m[1]), id = Number(m[2] ?? 0)
+      needTeacher(cls)
+      if (id && method === 'DELETE') {
+        if (classBy(cls).archived) throw new HttpError(403, 'e_classArchived')
+        if (!store.run('DELETE FROM class_lessons WHERE class = ? AND id = ?', cls, id).changes)
+          throw new HttpError(404, 'e_missing')
+        return json(res, { ok: true })
+      }
+      if ((id && method === 'PUT') || (!m[2] && method === 'POST')) {
+        const lesson = lessonInput(await readBody(req))
+        needTeacher(cls)
+        if (classBy(cls).archived) throw new HttpError(403, 'e_classArchived')
+        if (!lesson) throw new HttpError(400, 'e_lessonInput')
+        const result = saveLesson(store, cls, lesson, id)
+        if (result.error) throw new HttpError(result.error === 'e_missing' ? 404 : 409, result.error)
+        return json(res, result, id ? 200 : 201)
+      }
     }
     if (path === '/api/classes' && method === 'POST') {
       needTeacher()
@@ -426,6 +513,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       if (!name) throw new HttpError(400, 'e_className')
       const id = store.transaction(() => {
         const created = store.run('INSERT INTO classes (name, created) VALUES (?, ?)', name, Date.now()).lastInsertRowid
+        store.run('INSERT INTO class_instructors VALUES (?, ?, 1)', created, user.name)
         return Number(created)
       })
       return json(res, { id }, 201)
@@ -434,19 +522,26 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       needUser()
       const found = classBy(m[1])
       needClass(found.id, user)
+      const manage = teachesClass(found.id, user)
+      const manageInstructors = manage && canManageInstructors(store, found.id, user)
       if (method === 'GET') return json(res, {
-        user: publicAccount(store, user), class: { id: found.id, name: found.name, archived: !!found.archived },
+        user: publicAccount(store, user), class: { id: found.id, name: found.name, archived: !!found.archived, manage, manageInstructors },
+        news: classNews(store, found.id),
+        ...manage && { activity: classActivity(store, found.id) },
         boards: store.all(`SELECT b.*, (SELECT count(*) FROM posts p WHERE p.board = b.id AND p.approved) AS posts,
           (SELECT count(*) FROM posts p WHERE p.board = b.id AND NOT p.approved
             AND NOT EXISTS (SELECT 1 FROM post_feedback f WHERE f.post = p.id)) AS waiting FROM live_boards b WHERE b.class = ? ORDER BY b.id DESC`, found.id)
-          .map(b => ({ ...publicBoard(ready({ ...b, archived: found.archived })), posts: b.posts, waiting: teacher ? b.waiting : 0 }))
+          .map(b => ({ ...publicBoard(ready({ ...b, archived: found.archived })), posts: b.posts, waiting: manage ? b.waiting : 0 }))
       })
-      needTeacher()
+      if (!manageInstructors) throw new HttpError(403, 'e_classOwner')
       const refresh = () => { for (const b of store.all('SELECT id FROM boards WHERE class = ?', found.id)) changed(b.id) }
       if (method === 'PUT') {
         const body = await readBody(req), name = text(body.name, 80)
         if (!name) throw new HttpError(400, 'e_className')
-        store.run('UPDATE classes SET name = ?, archived = ? WHERE id = ?', name, body.archived === true ? 1 : 0, found.id)
+        store.transaction(() => {
+          store.run('UPDATE classes SET name = ?, archived = ? WHERE id = ?', name, body.archived === true ? 1 : 0, found.id)
+          if (body.archived === true) store.run('DELETE FROM class_invites WHERE class = ?', found.id)
+        })
         refresh()
         return json(res, { ok: true })
       }
@@ -457,35 +552,103 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
         return json(res, { ok: true })
       }
     }
+    if ((m = /^\/api\/classes\/(\d{1,15})\/news(?:\/(\d{1,15}))?$/.exec(path))) {
+      const cls = Number(m[1]), id = Number(m[2] ?? 0)
+      needTeacher(cls)
+      if (id && method === 'DELETE') {
+        if (classBy(cls).archived) throw new HttpError(403, 'e_classArchived')
+        if (!store.run('DELETE FROM class_news WHERE class = ? AND id = ?', cls, id).changes) throw new HttpError(404, 'e_missing')
+        return json(res, { ok: true })
+      }
+      if ((id && method === 'PUT') || (!m[2] && method === 'POST')) {
+        const body = await readBody(req)
+        needTeacher(cls)
+        if (classBy(cls).archived) throw new HttpError(403, 'e_classArchived')
+        const title = text(body.title, 100), content = text(body.body, 3000, { lines: true }), pinned = Number(body.pinned === true)
+        if (!title || !content) throw new HttpError(400, 'e_newsInput')
+        if (id) {
+          if (!store.run('UPDATE class_news SET title = ?, body = ?, pinned = ? WHERE class = ? AND id = ?', title, content, pinned, cls, id).changes)
+            throw new HttpError(404, 'e_missing')
+          return json(res, { id })
+        }
+        const { lastInsertRowid } = store.run('INSERT INTO class_news (class, title, body, pinned, created) VALUES (?, ?, ?, ?, ?)', cls, title, content, pinned, Date.now())
+        return json(res, { id: Number(lastInsertRowid) }, 201)
+      }
+    }
+    if ((m = /^\/api\/classes\/(\d{1,15})\/instructors(?:\/([^/]+))?$/.exec(path))) {
+      const id = +m[1]
+      needTeacher(id)
+      const cls = classBy(id), manage = canManageInstructors(store, id, user)
+      if (method === 'GET' && !m[2]) return json(res, { instructors: instructors(store, id), manage: manage && !cls.archived })
+      if (!manage) throw new HttpError(403, 'e_classOwner')
+      if (cls.archived) throw new HttpError(403, 'e_classArchived')
+      if (method === 'POST' && !m[2]) {
+        const name = userName(text((await readBody(req)).name, 100))
+        if (!validName(name)) throw new HttpError(400, 'e_names')
+        if (classBy(id).archived) throw new HttpError(403, 'e_classArchived')
+        if (!canManageInstructors(store, id, user)) throw new HttpError(403, 'e_classOwner')
+        if (!addInstructor(store, id, name)) throw new HttpError(404, 'e_instructorMissing')
+        return json(res, { ok: true })
+      }
+      if (method === 'DELETE' && m[2]) {
+        if (!removeInstructor(store, id, decoded(m[2]))) throw new HttpError(404, 'e_missing')
+        return json(res, { ok: true })
+      }
+    }
     if ((m = /^\/api\/classes\/(\d{1,15})\/boards$/.exec(path)) && method === 'POST') {
-      needTeacher()
+      needTeacher(+m[1])
       return json(res, { slug: addBoard(classBy(m[1]).id, boardInput(await readBody(req)), user.name) }, 201)
     }
     if ((m = /^\/api\/classes\/(\d{1,15})\/students$/.exec(path)) && method === 'POST') {
-      needTeacher()
-      const { id } = classBy(m[1])
-      const { names } = await readBody(req)
+      const id = +m[1]
+      needTeacher(id)
+      const { names, guardianConsent, schoolLevel } = await readBody(req)
       if (!Array.isArray(names) || names.length > 60) throw new HttpError(400, 'e_many')
       const wanted = [...new Set(names.map(n => userName(text(n, 100))).filter(Boolean))]
       if (!wanted.length || !wanted.every(validName)) throw new HttpError(400, 'e_names')
-      // created: tài khoản mới. joined: em đã có tài khoản, chỉ thêm vào lớp. taken: tên của giáo viên.
-      const created = [], joined = [], taken = []
-      for (const name of wanted) {
-        const password = easyPassword()
-        if (await setUser(store, name, 'hs', password, { onlyNew: true })) created.push({ name, password })
-        else if (store.get("SELECT 1 FROM users WHERE name = ? AND role = 'hs'", name)) joined.push(name)
-        else { taken.push(name); continue }
-        store.run('INSERT OR IGNORE INTO members VALUES (?, ?)', id, name)
-      }
-      return json(res, { created, joined, taken }, 201)
+      const provision = schoolTeacher(user) && guardianConsent === true
+      if (provision && !['primary', 'middle', 'high'].includes(schoolLevel)) throw new HttpError(400, 'e_bad')
+      return json(res, await inviteStudents({ id, user, wanted, provision, schoolLevel }), 201)
+    }
+    if ((m = /^\/api\/classes\/(\d{1,15})\/invites\/([^/]+)$/.exec(path)) && method === 'DELETE') {
+      const id = +m[1]
+      needTeacher(id)
+      store.run('DELETE FROM class_invites WHERE class = ? AND student = ?', id, decoded(m[2]))
+      return json(res, { ok: true })
     }
     if ((m = /^\/api\/classes\/(\d{1,15})\/students\/([^/]+)$/.exec(path)) && method === 'DELETE') {
-      needTeacher()
+      needTeacher(+m[1])
       store.run('DELETE FROM members WHERE class = ? AND user = ?', classBy(m[1]).id, decoded(m[2]))
       return json(res, { ok: true })
     }
+    if ((m = /^\/api\/classes\/(\d{1,15})\/students\/([^/]+)\/permissions$/.exec(path)) && method === 'PUT') {
+      const id = +m[1], name = decoded(m[2])
+      needTeacher(id)
+      const { post, comment, react } = await readBody(req)
+      if ([post, comment, react].some(value => typeof value !== 'boolean')) throw new HttpError(400, 'e_bad')
+      if (!store.get('SELECT 1 FROM members WHERE class = ? AND user = ?', id, name))
+        throw new HttpError(404, 'e_missing')
+      store.run(`INSERT INTO class_permissions VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(class, user) DO UPDATE SET post = excluded.post, comment = excluded.comment, react = excluded.react`,
+        id, name, Number(post), Number(comment), Number(react))
+      return json(res, { ok: true })
+    }
+    if ((m = /^\/api\/classes\/(\d{1,15})\/roster\.csv$/.exec(path)) && method === 'GET') {
+      needTeacher(+m[1])
+      const cls = classBy(m[1])
+      return send(res, 200, 'text/csv; charset=utf-8', rosterCsv(classRoster(store, cls)), {
+        'Content-Disposition': `attachment; filename="class-${cls.id}.csv"`
+      })
+    }
     if (path === '/api/students' && method === 'GET') {
       needTeacher()
+      const requested = new URL(req.url, 'http://local').searchParams.get('class')
+      if (requested !== null) {
+        const id = +requested
+        needTeacher(id)
+        return json(res, { students: classRoster(store, classBy(id)), invitations: outgoingInvites(store, id) })
+      }
+      if (!schoolTeacher(user)) throw new HttpError(403, 'e_teacher')
       return json(res, {
         students: store.all(`SELECT u.name, (SELECT count(*) FROM posts p WHERE p.author = u.name) AS posts,
             (SELECT json_group_array(json_object('id', c.id, 'name', c.name)) FROM members m JOIN classes c ON c.id = m.class WHERE m.user = u.name) AS classes
@@ -494,12 +657,13 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     }
     if ((m = /^\/api\/students\/([^/]+)(\/password)?$/.exec(path))) {
       needTeacher()
+      if (!schoolTeacher(user)) throw new HttpError(403, 'e_teacher')
       const name = decoded(m[1])
       if (!store.get("SELECT 1 FROM users WHERE name = ? AND role = 'hs'", name)) throw new HttpError(404, 'e_missing')
       if (m[2] && method === 'POST') {
         const password = easyPassword()
         await setUser(store, name, 'hs', password)
-        return json(res, { created: [{ name, password }], joined: [], taken: [] })
+        return json(res, { created: [{ name, password }] })
       }
       if (!m[2] && method === 'DELETE') {
         // Bài của em ở lại bảng. Muốn bỏ thì giáo viên xóa từng bài.
@@ -510,12 +674,15 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     if ((m = /^\/api\/boards\/([\w-]+)\/copy$/.exec(path)) && method === 'POST') {
       needTeacher()
       const board = boardBy(m[1]), to = classBy((await readBody(req)).class)
+      needTeacher(board.class)
+      needTeacher(to.id)
       // Chỉ chép cách bày bảng, không chép bài của học sinh. Bản chép luôn là riêng của lớp.
       return json(res, { slug: addBoard(to.id, boardInput({ ...publicBoard(board), open: true, public: false }), user.name) }, 201)
     }
     if ((m = /^\/api\/boards\/([\w-]+)\/archive(\/consent|\/zip)?$/.exec(path))) {
       needTeacher()
       const board = boardBy(m[1])
+      needTeacher(board.class)
       if (board.archiveOwner !== user.name) throw new HttpError(403, 'e_archiveTeacher')
       if (m[2] === '/consent' && method === 'POST') {
         const { approved } = await readBody(req)
@@ -540,7 +707,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       if (!board.onDrive) throw new HttpError(404, 'e_missing')
       const comments = fromArchive(board, archived => {
         const post = archived.get('SELECT * FROM posts WHERE id = ? AND board = ?', +m[2], board.id)
-        if (!post || !(post.approved || canEdit(post, user))) throw new HttpError(404, 'e_missing')
+        if (!post || !(post.approved || canEdit(post, user, board.class))) throw new HttpError(404, 'e_missing')
         return archived.all('SELECT id, body, pen FROM comments WHERE post = ? ORDER BY id', post.id)
       })
       return json(res, { comments })
@@ -548,12 +715,13 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     if ((m = /^\/api\/boards\/([\w-]+)$/.exec(path))) {
       const board = boardBy(m[1])
       if (!canRead(board, user)) needClass(board.class, user)
-      const member = inClass(board.class, user)
+      const member = inClass(board.class, user), teacher = teachesClass(board.class, user)
       if (method === 'GET') {
         visitBoard(store, board, user)
         const favorite = user && store.get('SELECT favorite FROM board_visits WHERE user = ? AND board = ?', user.name, board.id)?.favorite
         return json(res, {
           board: publicBoard(board.onDrive ? { ...board, open: false } : board), user: publicAccount(store, user), teacher, member, favorite: !!favorite,
+          permissions: user && !teacher ? classPermissions(store, board.class, user.name) : { post: true, comment: true, react: true },
           archive: !!board.onDrive, archiveReady: !!archiveDir,
           archiveManager: teacher && user.name === board.archiveOwner,
           archiveConsent: teacher && user.name === board.archiveOwner && !!board.archive_consent,
@@ -563,7 +731,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
           posts: board.onDrive ? fromArchive(board, source => listPosts(board, user, source)) : listPosts(board, user)
         })
       }
-      needTeacher()
+      needTeacher(board.class)
       if (method === 'PATCH') {
         const { color } = await readBody(req)
         if (!BOARD_THEMES.includes(color)) throw new HttpError(400, 'e_bad')
@@ -602,6 +770,8 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     if ((m = /^\/api\/boards\/([\w-]+)\/posts$/.exec(path)) && method === 'POST') {
       const board = boardBy(m[1])
       needClass(board.class, user)
+      const teacher = teachesClass(board.class, user)
+      needClassPermission(board.class, user, 'post')
       if (board.onDrive || (!board.open && !teacher)) throw new HttpError(403, 'e_closed')
       if (!teacher && !postLimit.allow(user.name)) throw new HttpError(429, 'e_slow')
       const body = await readPostBody(req)
@@ -631,19 +801,33 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       const { title, body } = await translating.get(key)
       return json(res, { title, body })
     }
+    if ((m = /^\/api\/posts\/(\d{1,15})\/saved$/.exec(path)) && method === 'PUT') {
+      needUser()
+      const { saved } = await readBody(req)
+      if (typeof saved !== 'boolean') throw new HttpError(400, 'e_bad')
+      const post = store.get(`SELECT p.id, b.class, b.public FROM posts p
+        JOIN live_boards b ON p.board = b.id WHERE p.id = ? AND p.approved`, +m[1])
+      if (!post || !canRead(post, user)) throw new HttpError(404, 'e_missing')
+      store.run(saved ? 'INSERT OR IGNORE INTO saved_posts (user, post) VALUES (?, ?)' :
+        'DELETE FROM saved_posts WHERE user = ? AND post = ?', user.name, post.id)
+      return json(res, { saved })
+    }
     if ((m = /^\/api\/posts\/(\d{1,15})(?:\/(approve|return|pin|heart|comments))?$/.exec(path))) {
       const post = store.get('SELECT * FROM posts WHERE id = ?', +m[1])
-      if (!post || !(post.approved || teacher || owns(post, user))) throw new HttpError(404, 'e_missing')
+      if (!post) throw new HttpError(404, 'e_missing')
       const found = store.get('SELECT b.*, c.archived FROM live_boards b JOIN classes c ON c.id = b.class WHERE b.id = ?', post.board)
       if (!found || !canRead(found, user)) throw new HttpError(404, 'e_missing')
       const board = ready(found)
+      const teacher = teachesClass(board.class, user)
+      if (!(post.approved || teacher || owns(post, user))) throw new HttpError(404, 'e_missing')
       if (method !== 'GET') needClass(board.class, user)
       if (m[2] === 'comments' && method === 'GET') return json(res, {
         comments: store.all('SELECT * FROM comments WHERE post = ? ORDER BY id', post.id).map(c => ({
-          id: c.id, body: c.body, pen: c.pen, edit: canEdit(c, user), ...teacher && { author: c.author }
+          id: c.id, body: c.body, pen: c.pen, edit: canEdit(c, user, board.class), ...teacher && { author: c.author }
         }))
       })
       if (m[2] === 'comments' && method === 'POST') {
+        needClassPermission(board.class, user, 'comment')
         if (!teacher && (!board.open || !board.comments)) throw new HttpError(403, 'e_noComments')
         if (!teacher && !commentLimit.allow(user.name)) throw new HttpError(429, 'e_slow')
         const body = await readBody(req), words = text(body.body, 500, { lines: true }), pen = text(body.pen, 40)
@@ -655,6 +839,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
           if (post.approved) notify(store, post.id, 'commented', user.name)
         })
       } else if (m[2] === 'heart' && method === 'POST') {
+        needClassPermission(board.class, user, 'react')
         store.transaction(() => {
           const { changes } = store.run('DELETE FROM hearts WHERE post = ? AND user = ?', post.id, user.name)
           if (changes) return
@@ -662,7 +847,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
           if (post.approved) notify(store, post.id, 'reacted', user.name)
         })
       } else if (m[2] === 'return' && method === 'POST') {
-        needTeacher()
+        needTeacher(board.class)
         const note = text((await readBody(req)).note, 1000, { lines: true })
         if (!note) throw new HttpError(400, 'e_feedback')
         store.transaction(() => {
@@ -672,7 +857,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
           notify(store, post.id, 'returned', user.name)
         })
       } else if (m[2] && method === 'POST') {
-        needTeacher()
+        needTeacher(board.class)
         store.transaction(() => {
           const { changes } = store.run(m[2] === 'pin' ? 'UPDATE posts SET pinned = 1 - pinned WHERE id = ?'
             : 'UPDATE posts SET approved = 1 WHERE id = ? AND NOT EXISTS (SELECT 1 FROM post_feedback WHERE post = posts.id)', post.id)
@@ -680,9 +865,10 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
           if (m[2] === 'approve' && !post.approved) notify(store, post.id, 'approved', user.name)
         })
       } else if (!m[2] && (method === 'PUT' || method === 'DELETE')) {
-        if (!canEdit(post, user)) throw new HttpError(403, 'e_other')
+        if (!canEdit(post, user, board.class)) throw new HttpError(403, 'e_other')
         if (method === 'DELETE') store.run('DELETE FROM posts WHERE id = ?', post.id)
         else {
+          needClassPermission(board.class, user, 'post')
           if (!board.open && !teacher) throw new HttpError(403, 'e_closed')
           const body = await readPostBody(req)
           const next = postInput(body, board), img = body.image ? image(body.image) : null
@@ -714,14 +900,57 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     }
     if ((m = /^\/api\/comments\/(\d{1,15})$/.exec(path)) && method === 'DELETE') {
       needUser()
-      const comment = store.get('SELECT c.*, p.board FROM comments c JOIN posts p ON p.id = c.post JOIN live_boards b ON b.id = p.board WHERE c.id = ?', +m[1])
-      if (!comment) throw new HttpError(404, 'e_missing')
+      const comment = store.get('SELECT c.*, p.board, b.class, b.public FROM comments c JOIN posts p ON p.id = c.post JOIN live_boards b ON b.id = p.board WHERE c.id = ?', +m[1])
+      if (!comment || !canRead(comment, user)) throw new HttpError(404, 'e_missing')
       if (!canEdit(comment, user)) throw new HttpError(403, 'e_other')
       store.run('DELETE FROM comments WHERE id = ?', comment.id)
       changed(comment.board)
       return json(res, { ok: true })
     }
     throw new HttpError(404, 'e_missing')
+  }
+
+  async function inviteStudents({ id, user, wanted, provision, schoolLevel }) {
+    const ensureCanInvite = () => {
+      if (!teachesClass(id, user)) throw new HttpError(403, 'e_teacher')
+      if (classBy(id).archived) throw new HttpError(403, 'e_classArchived')
+    }
+    ensureCanInvite()
+    const accounts = new Map()
+    if (provision) {
+      for (const name of wanted) {
+        if (store.get('SELECT 1 FROM users WHERE name = ?', name)) continue
+        const password = easyPassword()
+        accounts.set(name, { password, write: await prepareUserChange(name, 'hs', password, { onlyNew: true }) })
+      }
+    }
+    return store.transaction(() => {
+      ensureCanInvite()
+      const result = { created: [], invited: [], unavailable: [], guardianRequired: [], alreadyJoined: [], alreadyInvited: [] }
+      for (const name of wanted) {
+        const account = accounts.get(name)
+        if (account?.write(store)) {
+          recordStudentClearance(store, name, user.name)
+          store.run('INSERT INTO registration_details VALUES (?, ?, 0)', name, schoolLevel)
+          result.created.push({ name, password: account.password })
+        }
+        if (!store.get("SELECT 1 FROM users WHERE name = ? AND role = 'hs'", name)) {
+          result.unavailable.push(name)
+          continue
+        }
+        if (restrictionFor(store, name)) {
+          if (!provision) {
+            result[schoolTeacher(user) ? 'guardianRequired' : 'unavailable'].push(name)
+            continue
+          }
+          recordStudentClearance(store, name, user.name)
+          store.run('DELETE FROM sessions WHERE user = ?', name)
+        }
+        if (store.get('SELECT 1 FROM members WHERE class = ? AND user = ?', id, name)) result.alreadyJoined.push(name)
+        else result[offerClass(store, id, name, user.name) ? 'invited' : 'alreadyInvited'].push(name)
+      }
+      return result
+    })
   }
 
   function serveMedia(req, res, [, , slug, post, key]) {
@@ -732,7 +961,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
     const serve = source => {
       const row = source.get(`SELECT m.type, length(m.data) AS size, p.approved, p.author FROM media m
         JOIN posts p ON p.id = m.post WHERE p.board = ? AND m.post = ? AND m.key = ?`, board.id, +post, key)
-      if (!row || !(row.approved || canEdit(row, user))) throw new HttpError(404, 'e_missing')
+      if (!row || !(row.approved || canEdit(row, user, board.class))) throw new HttpError(404, 'e_missing')
       const range = mediaRange(req.headers.range, row.size)
       if (!range) return send(res, 416, row.type, '', { 'Content-Range': `bytes */${row.size}` })
       const [start, end] = range
@@ -764,7 +993,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       if (!board.onDrive || !canRead(board, user)) throw new HttpError(404, 'e_missing')
       const row = fromArchive(board, archived => archived.get(`SELECT i.data, p.approved, p.author FROM images i
         JOIN posts p ON p.id = i.post WHERE p.board = ? AND i.post = ? AND i.key = ?`, board.id, +driveImg[2], driveImg[3]))
-      if (!row || !(row.approved || canEdit(row, user))) throw new HttpError(404, 'e_missing')
+      if (!row || !(row.approved || canEdit(row, user, board.class))) throw new HttpError(404, 'e_missing')
       return send(res, 200, 'image/jpeg', row.data, { 'Cache-Control': 'private, max-age=3600' })
     }
     const img = /^\/anh\/(\d{1,15})\/([\w-]+)\.jpg$/.exec(path)
@@ -774,7 +1003,7 @@ export function createApp({ dataDir = join(root, 'data'), secure = false, trustP
       if (!row || !canRead(row, user) || !(row.approved || canEdit(row, user))) throw new HttpError(404, 'e_missing')
       return send(res, 200, 'image/jpeg', row.data, { 'Cache-Control': 'private, max-age=3600' })
     }
-    if (/^\/(b\/[\w-]+|lop\/\d+|cai-dat|thu-vien)?$/.test(path)) return send(res, 200, TYPES['.html'], page)
+    if (/^\/(b\/[\w-]+|lop\/\d+|cai-dat|thu-vien|ke-hoach|lich-hoc|thoi-khoa-bieu|goc-hoc-tap|on-tap)?$/.test(path)) return send(res, 200, TYPES['.html'], page)
     throw new HttpError(404, 'e_missing')
   }
 

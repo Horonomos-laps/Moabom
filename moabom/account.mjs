@@ -15,7 +15,11 @@ export function publicAccount(store, user) {
 }
 
 export function notify(store, post, kind, actor) {
-  const recipients = kind === 'review' ? "u.role = 'gv'" : 'u.name = p.author'
+  const recipients = kind === 'review' ? `u.role = 'gv'
+    AND EXISTS (SELECT 1 FROM account_restrictions r WHERE r.name = u.name AND r.error IS NULL)
+    AND (NOT EXISTS (SELECT 1 FROM registration_details d WHERE d.user = u.name AND d.scoped)
+      OR EXISTS (SELECT 1 FROM boards b JOIN class_instructors ct ON ct.class = b.class
+        WHERE b.id = p.board AND ct.teacher = u.name))` : 'u.name = p.author'
   store.run(`INSERT OR IGNORE INTO notices (user, post, kind, actor, created)
     SELECT u.name, p.id, ?, ?, ? FROM users u LEFT JOIN profiles a ON a.user = u.name JOIN posts p ON p.id = ?
     WHERE ${recipients} AND u.name <> ? AND (coalesce(a.notices, ?) & ?) != 0`,
@@ -35,8 +39,9 @@ export function accountActivity(store, user) {
 export function accountNotices(store, user) {
   return store.all(`SELECT n.id, n.kind, n.read, n.created, b.slug, b.title AS boardTitle, p.title
     FROM notices n JOIN posts p ON p.id = n.post JOIN live_boards b ON b.id = p.board
-    WHERE n.user = ? AND (? OR EXISTS (SELECT 1 FROM members m WHERE m.class = b.class AND m.user = ?))
-    ORDER BY n.id DESC LIMIT 50`, user.name, user.role === 'gv' ? 1 : 0, user.name)
+    WHERE n.user = ? AND (? OR EXISTS (SELECT 1 FROM members m WHERE m.class = b.class AND m.user = ?)
+      OR EXISTS (SELECT 1 FROM class_instructors ct WHERE ct.class = b.class AND ct.teacher = ?))
+    ORDER BY n.id DESC LIMIT 50`, user.name, user.role === 'gv' && !user.scoped ? 1 : 0, user.name, user.name)
 }
 
 export function archiveReminders(store, user) {
@@ -66,8 +71,8 @@ export function libraryFor(store, user) {
         s.creator = ? AND NOT coalesce(s.archived_drive, 0) AND max(b.created, coalesce(s.updated, 0)) <= ? AS due
       FROM boards b JOIN classes c ON c.id = b.class LEFT JOIN board_shelf s ON s.board = b.id
       LEFT JOIN board_visits v ON v.board = b.id AND v.user = ?
-      WHERE ? OR (s.trashed IS NULL AND (
+      WHERE ? OR EXISTS (SELECT 1 FROM class_instructors ct WHERE ct.class = c.id AND ct.teacher = ?) OR (s.trashed IS NULL AND (
         EXISTS (SELECT 1 FROM members m WHERE m.class = c.id AND m.user = ?) OR (b.public AND v.user IS NOT NULL)))
-      ORDER BY coalesce(v.seen, 0) DESC, b.id DESC`, user.name, user.name, Date.now() - ARCHIVE_AGE, user.name, user.role === 'gv' ? 1 : 0, user.name)
+      ORDER BY coalesce(v.seen, 0) DESC, b.id DESC`, user.name, user.name, Date.now() - ARCHIVE_AGE, user.name, user.role === 'gv' && !user.scoped ? 1 : 0, user.name, user.name)
   }
 }

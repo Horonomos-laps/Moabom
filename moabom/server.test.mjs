@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { after, before, test } from 'node:test'
+import { archiveFolder } from './archive.mjs'
 import { cleanJpeg } from './jpeg.mjs'
 import { createApp } from './server.mjs'
 import { FILE_LIMIT, planBitrate } from './public/compress.js'
 import { readZip } from './public/keep.js'
 import { snapshot } from './snapshot.mjs'
-import { setUser } from './store.mjs'
+import { registrationFor } from './registration.mjs'
+import { newSession, openStore, setUser, userName } from './store.mjs'
 import { WORDS } from './public/words.js'
 import { zipChunks } from './zip.mjs'
 
@@ -77,8 +79,18 @@ const signIn = async (name, pass = password) => {
 const teacher = () => signIn('hoa')
 const makeClass = async (c, names = ['an', 'binh']) => {
   const { id } = (await c.call('POST', '/api/classes', { name: 'Lớp thử' })).body
-  if (names.length) assert.equal((await c.call('POST', `/api/classes/${id}/students`, { names })).status, 201)
+  for (const raw of names) {
+    const name = userName(raw)
+    if (!app.store.get('SELECT 1 FROM users WHERE name = ?', name)) await setUser(app.store, name, 'hs', password)
+    app.store.run('INSERT INTO members VALUES (?, ?)', id, name)
+  }
   return id
+}
+const respondToInvite = async (student, inviter, decision = 'accept', offset = 0) => {
+  const { invitations } = (await student.call('GET', '/api/home')).body
+  const invite = invitations.filter(i => i.inviter === inviter)[offset]
+  assert.ok(invite)
+  return student.call('POST', '/api/class-invites/' + invite.id + '/' + decision)
 }
 const makeBoard = async (c, { inClass, ...extra } = {}) =>
   (await c.call('POST', `/api/classes/${inClass ?? await makeClass(c)}/boards`, { public: true,  title: 'Lớp', about: '', color: 'kem', columns: [], review: true, open: true, ...extra })).body.slug
@@ -102,6 +114,9 @@ test('trang cài đặt và ảnh bìa được phục vụ, đăng nhập thử
   assert.equal(settings.status, 200)
   assert.match(settings.body.toString(), /<html lang="ko">/)
   assert.equal((await guest.call('GET', '/welcome.jpg')).status, 200)
+  assert.equal((await guest.call('GET', '/today.js')).status, 200)
+  for (const path of ['/ke-hoach', '/lich-hoc', '/thoi-khoa-bieu', '/goc-hoc-tap', '/on-tap', '/planner.js', '/study.js', '/schedule.js', '/practice.js'])
+    assert.equal((await guest.call('GET', path)).status, 200)
   assert.equal((await guest.call('GET', '/api/home')).status, 401)
   assert.equal((await guest.call('GET', '/api/demo')).status, 404)
   assert.equal((await guest.call('POST', '/api/demo/login', { role: 'gv' })).status, 404)
@@ -116,7 +131,8 @@ test('Vercel phục vụ các trang và chuyển API, ảnh đến máy chủ đ
   assert.equal('/api/home'.replace(routeMatch(proxy), proxy.dest), '${SD_BACKEND_ORIGIN}/api/home')
   assert.equal('/anh/1/demo.jpg'.replace(routeMatch(proxy), proxy.dest), '${SD_BACKEND_ORIGIN}/anh/1/demo.jpg')
   const pages = config.routes.find(route => route.dest === '/index.html')
-  for (const path of ['/lop/1', '/b/goc-sang-tao', '/cai-dat', '/thu-vien']) assert.match(path, routeMatch(pages))
+  for (const path of ['/lop/1', '/b/goc-sang-tao', '/cai-dat', '/thu-vien', '/ke-hoach', '/lich-hoc', '/thoi-khoa-bieu', '/goc-hoc-tap', '/on-tap'])
+    assert.match(path, routeMatch(pages))
   assert.doesNotMatch('/app.js', routeMatch(pages))
 })
 
@@ -184,9 +200,16 @@ test('học sinh không có quyền giáo viên', async () => {
 
 test('giáo viên tạo, đặt lại và xóa tài khoản học sinh, không đụng được giáo viên', async () => {
   const gv = await teacher(), id = await makeClass(gv, []), slug = await makeBoard(gv, { review: false, inClass: id }), add = `/api/classes/${id}/students`
-  const { body } = await gv.call('POST', add, { names: [' Lan ', 'lan', 'an', 'hoa', ''] })
-  assert.deepEqual([body.created.map(s => s.name), body.joined, body.taken], [['lan'], ['an'], ['hoa']])
+  const { body: beforeConsent } = await gv.call('POST', add, { names: ['lan'], guardianConsent: false })
+  assert.deepEqual(beforeConsent.created, [])
+  assert.equal(app.store.get('SELECT name FROM users WHERE name = ?', 'lan'), undefined)
+  const provisioning = { guardianConsent: true, schoolLevel: 'primary' }
+  const { body } = await gv.call('POST', add, { names: [' Lan ', 'lan', 'an', 'hoa', ''], ...provisioning })
+  assert.deepEqual([body.created.map(s => s.name), body.invited, body.unavailable], [['lan'], ['lan', 'an'], ['hoa']])
+  assert.equal(app.store.get('SELECT basis, reviewer FROM student_clearances WHERE user = ?', 'lan').reviewer, 'hoa')
   const lan = await signIn('lan', body.created[0].password)
+  assert.equal((await lan.call('GET', '/api/classes/' + id)).status, 403)
+  assert.equal((await respondToInvite(lan, 'hoa')).status, 200)
   await lan.call('POST', `/api/boards/${slug}/posts`, story)
   assert.equal((await posts(gv, slug))[0].author, 'lan')
   const reset = (await gv.call('POST', '/api/students/lan/password')).body.created[0].password
@@ -197,7 +220,7 @@ test('giáo viên tạo, đặt lại và xóa tài khoản học sinh, không �
   assert.equal((await gv.call('DELETE', '/api/students/lan')).status, 200)
   assert.equal((await client().call('POST', '/api/login', { name: 'lan', password: reset })).status, 401)
   // Tạo lại cùng tên thì không nhận được bài cũ.
-  const again = await signIn('lan', (await gv.call('POST', add, { names: ['lan'] })).body.created[0].password)
+  const again = await signIn('lan', (await gv.call('POST', add, { names: ['lan'], ...provisioning })).body.created[0].password)
   assert.deepEqual((await posts(again, slug)).map(p => p.edit), [false])
   assert.equal((await gv.call('POST', add, { names: ['a b'] })).body.error, 'e_names')
 })
@@ -591,6 +614,269 @@ test('gói ZIP mở được, đủ tệp, đúng mã kiểm tra và không lộ
   assert.equal(app.store.get('SELECT export_hash AS h FROM board_shelf WHERE board = (SELECT id FROM boards WHERE slug = ?)', slug).h, null)
 })
 
+function bornYearsAgo(years) {
+  return (new Date().getUTCFullYear() - years) + '-01-01'
+}
+
+test('ngày sinh hợp lệ và các mốc cấp học, đủ 18 tuổi tính theo ngày tại trường', () => {
+  const today = new Date('2026-12-25T15:00:00Z')
+  assert.equal(registrationFor('hs', '2026-02-31', today), null)
+  assert.equal(registrationFor('hs', '2026-12-27', today), null)
+  assert.equal(registrationFor('hs', '2015-12-27', today).schoolLevel, 'primary')
+  assert.equal(registrationFor('hs', '2015-12-26', today).schoolLevel, 'middle')
+  assert.equal(registrationFor('hs', '2011-12-26', today).schoolLevel, 'high')
+  assert.equal(registrationFor('hs', '2012-12-27', today).under14, true)
+  assert.equal(registrationFor('hs', '2012-12-26', today).under14, false)
+  assert.deepEqual(registrationFor('gv', '2008-12-27', today), { role: 'hs', schoolLevel: 'high', under14: false })
+  assert.deepEqual(registrationFor('gv', '2008-12-26', today), { role: 'gv', schoolLevel: null, under14: false })
+})
+
+test('học sinh từ 14 tuổi tự đăng ký và tự chấp nhận lời mời', async () => {
+  const a = client(), c = await teacher()
+  const slug = await makeBoard(c, { public: false })
+  const boardPath = '/api/boards/' + slug
+  const { id } = (await c.call('GET', boardPath)).body.class
+  const credentials = { name: 'LopA@Example.com', role: 'hs', password, birthDate: bornYearsAgo(14) }
+  assert.equal((await a.call('POST', '/api/register', { ...credentials, role: 'owner' })).status, 400)
+  assert.equal((await a.call('POST', '/api/register', { ...credentials, password: 'ngắn' })).status, 400)
+  assert.equal((await a.call('POST', '/api/register', { ...credentials, role: 'hs' })).status, 201)
+  const { user } = (await a.call('GET', '/api/account')).body
+  assert.equal(user.role, 'hs')
+  assert.equal(user.name, 'lopa@example.com')
+  assert.equal(user.schoolLevel, 'middle')
+  assert.equal((await a.call('GET', boardPath)).status, 403)
+  assert.equal((await a.call('POST', '/api/classes', { name: 'Lớp riêng' })).status, 403)
+  assert.equal((await client().call('POST', '/api/register', { ...credentials, role: 'gv' })).status, 409)
+  const invitation = await c.call('POST', '/api/classes/' + id + '/students', { names: [credentials.name] })
+  assert.deepEqual(invitation.body.invited, [user.name])
+  const { invitations } = (await a.call('GET', '/api/home')).body
+  assert.equal(invitations.length, 1)
+  const path = '/api/class-invites/' + invitations[0].id + '/accept'
+  assert.equal((await a.call('GET', boardPath)).status, 403)
+  assert.equal((await c.call('GET', '/api/classes/' + id)).body.activity.students, 2)
+  const unrelated = await signIn('binh')
+  assert.equal((await unrelated.call('POST', path)).status, 404)
+  assert.equal((await respondToInvite(a, 'hoa', 'decline')).status, 200)
+  assert.equal((await a.call('POST', path)).status, 404)
+  assert.equal((await a.call('GET', boardPath)).status, 403)
+  await c.call('POST', '/api/classes/' + id + '/students', { names: [credentials.name] })
+  assert.equal((await respondToInvite(a, 'hoa')).status, 200)
+  assert.equal((await a.call('GET', boardPath)).status, 200)
+  await signIn('LOPA@Example.com')
+})
+
+test('giáo viên cần nhà trường xác minh và có thể đồng giảng đúng lớp', async () => {
+  const adult = client(), c = await teacher()
+  const credentials = { name: 'CoGiao#Demo', password, role: 'gv', birthDate: bornYearsAgo(25) }
+  assert.equal((await adult.call('POST', '/api/register', { ...credentials, birthDate: '' })).body.error, 'e_birthDate')
+  assert.equal((await adult.call('POST', '/api/register', credentials, { origin: 'https://another.example' })).status, 403)
+  const result = await adult.call('POST', '/api/register', credentials)
+  assert.equal(result.status, 201)
+  assert.deepEqual(result.body, { role: 'gv', schoolLevel: null, pending: true })
+  assert.equal(adult.jar.sid, undefined)
+  assert.equal((await adult.call('POST', '/api/login', credentials)).body.error, 'e_teacherPending')
+  adult.jar.sid = newSession(app.store, 'cogiao#demo')
+  assert.equal((await adult.call('GET', '/api/home')).status, 401)
+  const pending = await c.call('GET', '/api/teacher-approvals')
+  assert.ok(pending.body.teachers.some(t => t.name === 'cogiao#demo'))
+  const approval = '/api/teacher-approvals/cogiao%23demo'
+  const pupil = await signIn('an')
+  assert.equal((await pupil.call('POST', approval, { verified: true })).status, 403)
+  assert.equal((await c.call('POST', approval, { verified: false })).body.error, 'e_teacherVerification')
+  assert.equal((await c.call('POST', approval, { verified: true })).status, 200)
+  assert.equal((await adult.call('GET', '/api/home')).status, 401)
+  assert.equal((await adult.call('POST', '/api/login', credentials)).status, 200)
+  assert.equal((await adult.call('GET', '/api/teacher-approvals')).status, 403)
+  const user = (await adult.call('GET', '/api/account')).body.user
+  assert.equal(user.role, 'gv')
+  assert.ok(user.scoped)
+  const other = await makeClass(c, ['binh'])
+  const privateBoard = await makeBoard(c, { inClass: other, public: false })
+  const publicBoard = await makeBoard(c, { inClass: other, public: true })
+  assert.equal((await adult.call('GET', '/api/boards/' + privateBoard)).status, 403)
+  assert.equal((await adult.call('GET', '/api/boards/' + publicBoard)).body.teacher, false)
+  assert.equal((await adult.call('PATCH', '/api/boards/' + publicBoard, { color: 'hills' })).status, 403)
+  assert.equal((await adult.call('GET', '/api/students')).status, 403)
+  assert.equal((await adult.call('GET', '/api/classes/' + other + '/roster.csv')).status, 403)
+  assert.equal((await adult.call('POST', '/api/students/binh/password', {})).status, 403)
+  const own = await makeClass(adult, ['an'])
+  const ownBoard = await makeBoard(adult, { inClass: own, public: false })
+  assert.equal((await adult.call('GET', '/api/boards/' + ownBoard)).body.teacher, true)
+  assert.deepEqual((await adult.call('GET', '/api/home')).body.classes.map(cls => cls.id), [own])
+  assert.ok(!(await adult.call('GET', '/api/library')).body.boards.some(board => board.slug === privateBoard))
+  assert.equal((await adult.call('GET', '/api/classes/' + own + '/roster.csv')).status, 200)
+  assert.equal(archiveFolder('cogiao#demo'), 'gv-cogiao#demo')
+  const instructors = '/api/classes/' + other + '/instructors'
+  assert.equal((await c.call('POST', instructors, { name: 'an' })).status, 404)
+  assert.equal((await c.call('POST', instructors, { name: 'CoGiao#Demo' })).status, 200)
+  assert.equal((await c.call('POST', instructors, { name: 'linh' })).status, 200)
+  assert.deepEqual((await adult.call('GET', instructors)).body.instructors.map(i => i.name), ['hoa', 'cogiao#demo', 'linh'])
+  assert.equal((await adult.call('GET', '/api/boards/' + privateBoard)).body.teacher, true)
+  assert.ok((await adult.call('GET', '/api/library')).body.boards.some(board => board.slug === privateBoard))
+  assert.equal((await adult.call('POST', instructors, { name: 'linh' })).status, 403)
+  assert.equal((await adult.call('PUT', '/api/classes/' + other, { name: 'New' })).status, 403)
+  assert.equal((await c.call('DELETE', instructors + '/hoa')).status, 404)
+  const to = '/api/classes/' + other + '/students'
+  const created = await adult.call('POST', to, { names: ['new-pupil', 'an'], guardianConsent: true, schoolLevel: 'primary' })
+  assert.deepEqual([created.body.created, created.body.invited, created.body.unavailable], [[], ['an'], ['new-pupil']])
+  const invite = (await pupil.call('GET', '/api/home')).body.invitations.find(i => i.inviter === 'cogiao#demo')
+  assert.ok(invite)
+  assert.equal((await c.call('DELETE', instructors + '/cogiao%23demo')).status, 200)
+  assert.equal((await pupil.call('POST', '/api/class-invites/' + invite.id + '/accept')).status, 404)
+  assert.equal((await adult.call('GET', '/api/boards/' + privateBoard)).status, 403)
+})
+
+test('người dưới 18 tuổi đăng ký hoặc hoàn tất tài khoản cũ sẽ dùng quyền học sinh', async () => {
+  const a = client(), guest = client()
+  const child = { name: 'hoc-sinh-moi', role: 'gv', birthDate: bornYearsAgo(13), password }
+  assert.equal((await a.call('POST', '/api/register', child)).body.error, 'e_under14')
+  assert.equal((await a.call('POST', '/api/register', { ...child, role: 'hs' })).status, 403)
+  assert.equal(app.store.get('SELECT 1 FROM users WHERE name = ?', child.name), undefined)
+  child.birthDate = bornYearsAgo(16)
+  const signup = await a.call('POST', '/api/register', child)
+  assert.equal(signup.status, 201)
+  assert.deepEqual(signup.body, { role: 'hs', schoolLevel: 'high' })
+  assert.equal((await a.call('POST', '/api/classes', { name: 'Không được cấp' })).status, 403)
+  await setUser(app.store, 'gv-cho-cu', 'gv', password)
+  app.store.run('INSERT INTO teacher_requests VALUES (?, ?)', 'gv-cho-cu', Date.now())
+  const old = { ...child, name: 'gv-cho-cu' }
+  assert.equal((await guest.call('POST', '/api/login', old)).body.error, 'e_finishRegistration')
+  assert.equal((await guest.call('POST', '/api/register', { ...old, password: 'mat khau sai' })).status, 409)
+  assert.equal((await guest.call('POST', '/api/register', old)).status, 200)
+  assert.equal((await guest.call('GET', '/api/account')).body.user.role, 'hs')
+})
+
+test('tài khoản học sinh cũ cần xác nhận lại, lưu riêng quyết định của trường', async () => {
+  const old = 'hoc-sinh-thcs-cu', staff = await teacher(), student = client()
+  await setUser(app.store, old, 'hs', password)
+  app.store.run('INSERT INTO registration_details VALUES (?, ?, 0)', old, 'middle')
+  student.jar.sid = newSession(app.store, old)
+  assert.equal((await student.call('GET', '/api/home')).status, 401)
+  assert.equal((await student.call('POST', '/api/login', { name: old, password })).body.error, 'e_refreshAge')
+  const details = { name: old, password, role: 'hs', birthDate: bornYearsAgo(13) }
+  assert.equal((await student.call('POST', '/api/register', details)).body.error, 'e_under14')
+  const cls = await makeClass(staff, []), path = '/api/classes/' + cls + '/students'
+  assert.deepEqual((await staff.call('POST', path, { names: [old] })).body.guardianRequired, [old])
+  const clearance = await staff.call('POST', path, { names: [old], guardianConsent: true, schoolLevel: 'middle' })
+  assert.deepEqual(clearance.body.created, [])
+  assert.deepEqual(clearance.body.invited, [old])
+  assert.equal((await student.call('GET', '/api/home')).status, 401)
+  assert.equal((await signIn(old)).jar.sid.length > 0, true)
+  const second = 'hoc-sinh-du-14-cu'
+  await setUser(app.store, second, 'hs', password)
+  app.store.run('INSERT INTO registration_details VALUES (?, ?, 0)', second, 'middle')
+  assert.equal((await student.call('POST', '/api/register', { ...details, name: second, birthDate: bornYearsAgo(14) })).status, 200)
+  assert.equal(app.store.get('SELECT basis FROM student_clearances WHERE user = ?', second).basis, 'age')
+})
+
+test('lời mời chỉ còn hiệu lực khi lớp đang mở, chưa hết hạn và chưa bị thu hồi', async () => {
+  const staff = await teacher(), student = await signIn('an')
+  const cls = await makeClass(staff, []), path = '/api/classes/' + cls
+  await staff.call('POST', path + '/students', { names: ['an'] })
+  const inviteId = () => app.store.get('SELECT id FROM class_invites WHERE class = ? AND student = ?', cls, 'an').id
+  const accept = id => student.call('POST', '/api/class-invites/' + id + '/accept')
+  const expired = inviteId()
+  app.store.run('UPDATE class_invites SET expires = ? WHERE id = ?', Date.now() - 1, expired)
+  assert.equal((await accept(expired)).status, 404)
+  await staff.call('POST', path + '/students', { names: ['an'] })
+  const cancelled = inviteId()
+  assert.equal((await staff.call('DELETE', path + '/invites/an')).status, 200)
+  assert.equal((await accept(cancelled)).status, 404)
+  await staff.call('POST', path + '/students', { names: ['an'] })
+  const archived = inviteId()
+  await staff.call('PUT', path, { name: 'Lớp lưu trữ', archived: true })
+  assert.equal((await accept(archived)).status, 404)
+  assert.equal((await staff.call('POST', path + '/students', { names: ['an'] })).body.error, 'e_classArchived')
+  await staff.call('PUT', path, { name: 'Mở lại lớp', archived: false })
+  assert.equal((await accept(archived)).status, 404)
+  assert.equal((await student.call('GET', path)).status, 403)
+})
+
+test('cấp tài khoản theo danh sách kiểm tra lại trạng thái lớp trước khi lưu', async () => {
+  const staff = await teacher()
+  const cls = await makeClass(staff, []), path = '/api/classes/' + cls
+  const names = Array.from({ length: 12 }, (_, index) => 'cap-khi-luu-tru-' + index)
+  const pending = staff.call('POST', path + '/students', { names, guardianConsent: true, schoolLevel: 'primary' })
+  await new Promise(done => setTimeout(done, 20))
+  const archived = await staff.call('PUT', path, { name: 'Đã lưu trữ', archived: true })
+  assert.equal(archived.status, 200)
+  assert.equal((await pending).body.error, 'e_classArchived')
+  for (const name of names) assert.equal(app.store.get('SELECT 1 FROM users WHERE name = ?', name), undefined)
+})
+
+test('mở bản sao cũ giữ chủ lớp và khôi phục được nhiều giáo viên trong SQLite', async () => {
+  const legacyDir = join(dir, 'legacy-class'), restoredDir = join(dir, 'restore-check')
+  const legacy = openStore(legacyDir)
+  await setUser(legacy, 'truong', 'gv', password)
+  await setUser(legacy, 'dong-giang', 'gv', password)
+  legacy.run('INSERT INTO classes (id, name, created) VALUES (1, ?, ?)', 'Lớp kiểm thử', Date.now())
+  legacy.run('INSERT INTO class_teachers VALUES (1, ?)', 'truong')
+  legacy.close()
+  const migrated = openStore(legacyDir)
+  assert.equal(migrated.get('SELECT owner FROM class_instructors WHERE teacher = ?', 'truong').owner, 1)
+  migrated.run('INSERT INTO class_instructors VALUES (1, ?, 0)', 'dong-giang')
+  mkdirSync(restoredDir)
+  await snapshot(legacyDir, join(restoredDir, 'bang.sqlite'))
+  migrated.close()
+  const restored = openStore(restoredDir)
+  try {
+    const teachers = restored.all('SELECT teacher, owner FROM class_instructors ORDER BY owner DESC')
+    assert.deepEqual(teachers.map(i => [i.teacher, i.owner]), [['truong', 1], ['dong-giang', 0]])
+    assert.deepEqual(restored.all('PRAGMA foreign_key_check'), [])
+  } finally { restored.close() }
+})
+
+test('giáo viên đổi quyền từng học sinh, xem hoạt động và xuất danh sách đúng lớp', async () => {
+  const c = await teacher(), a = await signIn('an'), b = await signIn('binh')
+  const id = await makeClass(c, ['an', 'binh', '@CSV-mau'])
+  const slug = await makeBoard(c, { inClass: id, review: false, public: false })
+  const path = '/api/boards/' + slug
+  await c.call('POST', path + '/posts', story)
+  const [entry] = await posts(c, slug)
+  const rights = '/api/classes/' + id + '/students/an/permissions'
+  const off = { post: false, comment: false, react: false }
+  assert.equal((await a.call('PUT', rights, off)).status, 403)
+  assert.equal((await c.call('PUT', rights, off)).status, 200)
+  assert.deepEqual((await a.call('GET', path)).body.permissions, off)
+  assert.equal((await a.call('POST', path + '/posts', story)).body.error, 'e_featureRestricted')
+  assert.equal((await a.call('POST', '/api/posts/' + entry.id + '/comments', { pen: 'Mây', body: 'Bình luận' })).body.error, 'e_featureRestricted')
+  assert.equal((await a.call('POST', '/api/posts/' + entry.id + '/heart', {})).body.error, 'e_featureRestricted')
+  assert.equal((await b.call('POST', path + '/posts', story)).status, 201)
+  const activity = (await c.call('GET', '/api/classes/' + id)).body.activity
+  assert.equal(activity.approved, 2)
+  assert.equal(activity.students, 3)
+  const roster = await c.call('GET', '/api/classes/' + id + '/roster.csv')
+  assert.equal(roster.status, 200)
+  assert.match(roster.body.toString(), /"an","0","0","0","0"/)
+  assert.ok(roster.body.toString().includes("'@csv-mau"))
+  assert.equal((await a.call('GET', '/api/classes/' + id + '/roster.csv')).status, 403)
+  assert.equal((await c.call('PUT', rights, { ...off, post: true })).status, 200)
+  assert.equal((await a.call('POST', path + '/posts', story)).status, 201)
+})
+
+test('lưu bài theo tài khoản, chỉ lưu được bài đã duyệt mà người dùng xem được', async () => {
+  const c = await teacher(), a = await signIn('an'), b = await signIn('binh')
+  const cls = await makeClass(c, ['an', 'binh'])
+  const slug = await makeBoard(c, { inClass: cls, public: false })
+  const path = '/api/boards/' + slug + '/posts'
+  assert.equal((await a.call('POST', path, story)).status, 201)
+  const [post] = await posts(a, slug)
+  const bookmark = '/api/posts/' + post.id + '/saved'
+  assert.equal((await a.call('PUT', bookmark, { saved: true })).status, 404)
+  await c.call('POST', '/api/posts/' + post.id + '/approve', {})
+  assert.equal((await client().call('PUT', bookmark, { saved: true })).status, 401)
+  assert.equal((await a.call('PUT', bookmark, { saved: true })).status, 200)
+  assert.equal((await a.call('PUT', bookmark, { saved: true })).status, 200)
+  assert.equal((await posts(a, slug))[0].saved, true)
+  assert.equal((await posts(b, slug))[0].saved, false)
+  await c.call('DELETE', '/api/classes/' + cls + '/students/an')
+  assert.equal((await a.call('PUT', bookmark, { saved: false })).status, 404)
+  await c.call('POST', '/api/classes/' + cls + '/students', { names: ['an'] })
+  assert.equal((await respondToInvite(a, 'hoa')).status, 200)
+  assert.equal((await a.call('PUT', bookmark, { saved: false })).status, 200)
+  assert.equal((await posts(a, slug))[0].saved, false)
+})
+
 test('đăng xuất, đổi mật khẩu và khóa khi sai nhiều lần', async () => {
   const gv = await teacher(), old = { ...gv.jar }
   await gv.call('POST', '/api/logout')
@@ -602,4 +888,49 @@ test('đăng xuất, đổi mật khẩu và khóa khi sai nhiều lần', async
   const codes = (await Promise.all(Array.from({ length: 10 }, () => client().call('POST', '/api/login', { name: 'hoa', password: 'sai' })))).map(r => r.status)
   assert.equal(codes.filter(c => c === 401).length, 8)
   assert.equal((await client().call('POST', '/api/login', { name: 'hoa', password })).status, 429)
+})
+
+test('giáo viên quản lý lịch theo lớp, học sinh chỉ thấy lịch lớp mình và giờ không được chồng nhau', async () => {
+  const gv = await signIn('linh'), member = await signIn('an'), outside = await signIn('binh')
+  const cls = await makeClass(gv, ['an']), other = await makeClass(gv, ['binh'])
+  const path = '/api/classes/' + cls + '/lessons'
+  const lesson = { day: 0, start: '09:00', end: '09:40', title: 'Toán', room: '201' }
+  assert.equal((await member.call('POST', path, lesson)).status, 403)
+  assert.equal((await gv.call('POST', path, { ...lesson, end: '08:30' })).body.error, 'e_lessonInput')
+  const created = await gv.call('POST', path, lesson)
+  assert.equal(created.status, 201)
+  const id = created.body.id
+  assert.equal((await gv.call('POST', path, { ...lesson, start: '09:10' })).body.error, 'e_lessonOverlap')
+  assert.equal((await gv.call('POST', path, { ...lesson, start: '09:40', end: '10:00' })).status, 201)
+  assert.equal((await gv.call('PUT', '/api/classes/' + other + '/lessons/' + id, lesson)).status, 404)
+  assert.equal((await gv.call('PUT', path + '/' + id, { ...lesson, title: 'Hình học' })).status, 200)
+  assert.equal((await member.call('GET', '/api/home')).body.lessons.find(l => l.id === id).title, 'Hình học')
+  assert.ok(!(await outside.call('GET', '/api/home')).body.lessons.some(l => l.id === id))
+  assert.equal((await member.call('DELETE', path + '/' + id)).status, 403)
+  assert.equal((await gv.call('DELETE', path + '/' + id)).status, 200)
+  assert.equal((await gv.call('PUT', '/api/classes/' + cls, { name: 'Lớp thử', archived: true })).status, 200)
+  assert.ok(!(await member.call('GET', '/api/home')).body.lessons.some(l => l.classId === cls))
+  assert.equal((await gv.call('POST', path, lesson)).body.error, 'e_classArchived')
+})
+
+test('thông báo lớp chỉ đọc trong lớp và chỉ giáo viên phụ trách được đăng, ghim hoặc xóa', async () => {
+  const gv = await signIn('linh'), member = await signIn('an'), outside = await signIn('binh')
+  const cls = await makeClass(gv, ['an'])
+  const path = '/api/classes/' + cls
+  const post = { title: 'Mang sách', body: 'Mang một cuốn sách yêu thích.', pinned: false }
+  assert.equal((await member.call('POST', path + '/news', post)).status, 403)
+  const first = await gv.call('POST', path + '/news', post)
+  assert.equal(first.status, 201)
+  assert.equal((await gv.call('POST', path + '/news', { ...post, title: 'Nhắc lịch' })).status, 201)
+  assert.equal((await gv.call('PUT', path + '/news/' + first.body.id, { ...post, pinned: true })).status, 200)
+  const classroom = await member.call('GET', path)
+  assert.equal(classroom.body.news[0].id, first.body.id)
+  assert.equal(classroom.body.news[0].pinned, 1)
+  assert.equal((await outside.call('GET', path)).status, 403)
+  assert.ok(!(await outside.call('GET', '/api/home')).body.news.some(news => news.classId === cls))
+  const headlines = (await member.call('GET', '/api/home')).body.news
+  assert.ok(headlines.some(news => news.id === first.body.id && !Object.hasOwn(news, 'body')))
+  assert.equal((await member.call('DELETE', path + '/news/' + first.body.id)).status, 403)
+  assert.equal((await gv.call('DELETE', path + '/news/' + first.body.id)).status, 200)
+  assert.ok(!(await member.call('GET', path)).body.news.some(news => news.id === first.body.id))
 })

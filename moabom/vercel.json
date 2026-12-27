@@ -19,7 +19,7 @@
       "env": ["SD_BACKEND_ORIGIN"]
     },
     {
-      "src": "/(b/[A-Za-z0-9_-]+|lop/[0-9]+|cai-dat|thu-vien)",
+      "src": "/(b/[A-Za-z0-9_-]+|lop/[0-9]+|cai-dat|thu-vien|ke-hoach|lich-hoc|thoi-khoa-bieu|goc-hoc-tap|on-tap)",
       "dest": "/index.html"
     }
   ]

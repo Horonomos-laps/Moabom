@@ -1,5 +1,38 @@
 // Thứ tự mỗi dòng: khóa, Việt, Hàn, Anh, Nga, Mông Cổ, Uzbek, Kazakh, Khmer.
 const rows = `
+birthDate|Ngày tháng năm sinh|생년월일|Date of birth|Дата рождения|Төрсөн огноо|Tug‘ilgan sana|Туған күн|ថ្ងៃខែឆ្នាំកំណើត
+birthDateHelp|Ngày sinh dùng để xếp cấp học và không được lưu.|생년월일은 학교급 판단에 사용되며 저장되지 않습니다.|Your birth date sets your school level and is not stored.|Дата рождения определяет уровень обучения и не сохраняется.|Төрсөн огноогоор сургуулийн түвшинг тогтооно. Огноог хадгалахгүй.|Tug‘ilgan sana ta’lim bosqichini belgilaydi va saqlanmaydi.|Туған күн оқу деңгейін анықтайды және сақталмайды.|ថ្ងៃកំណើតប្រើកំណត់កម្រិតសិក្សា ហើយមិនត្រូវបានរក្សាទុក។
+e_birthDate|Vui lòng nhập ngày sinh hợp lệ.|올바른 생년월일을 입력해 주세요.|Enter a valid date of birth.|Укажите правильную дату рождения.|Төрсөн огноогоо зөв оруулна уу.|Tug‘ilgan sanani to‘g‘ri kiriting.|Туған күніңізді дұрыс енгізіңіз.|សូមបញ្ចូលថ្ងៃកំណើតត្រឹមត្រូវ។
+e_finishRegistration|Để hoàn tất tài khoản cũ, hãy chọn Tạo tài khoản và dùng lại tên đăng nhập cùng mật khẩu đã đặt.|기존 가입을 완료하려면 회원가입에서 이전 아이디와 비밀번호를 입력해 주세요.|To finish your earlier signup, choose Create account and enter your original username and password.|Чтобы завершить регистрацию, выберите создание аккаунта и введите прежние имя и пароль.|Өмнөх бүртгэлийг дуусгахын тулд бүртгэл үүсгэхийг сонгож, өмнөх нэр, нууц үгээ оруулна уу.|Avvalgi ro‘yxatdan o‘tishni yakunlash uchun Hisob yaratish tugmasini tanlab, avvalgi nom va parolni kiriting.|Бұрынғы тіркеуді аяқтау үшін Тіркелгі ашуды таңдап, бұрынғы атыңыз бен құпиясөзіңізді енгізіңіз.|ដើម្បីបញ្ចប់ការចុះឈ្មោះមុន សូមជ្រើសបង្កើតគណនី និងប្រើឈ្មោះនិងពាក្យសម្ងាត់ដើម។
+registeredAsStudent|Tài khoản học sinh đã được tạo theo ngày sinh anh/chị nhập.|입력한 생년월일을 기준으로 학생 계정이 만들어졌습니다.|A student account was created based on the date of birth you entered.|По указанной дате рождения создан аккаунт ученика.|Оруулсан төрсөн огноогоор сурагчийн бүртгэл үүслээ.|Kiritilgan tug‘ilgan sana asosida o‘quvchi hisobi yaratildi.|Енгізілген туған күн бойынша оқушы тіркелгісі ашылды.|បានបង្កើតគណនីសិស្សតាមថ្ងៃកំណើតដែលអ្នកបញ្ចូល។
+schoolLevel|Cấp học|학교급|School level|Уровень обучения|Сургуулийн түвшин|Ta’lim bosqichi|Оқу деңгейі|កម្រិតសិក្សា
+schoolLevel_primary|Tiểu học|초등학교|Primary school|Начальная школа|Бага сургууль|Boshlang‘ich maktab|Бастауыш мектеп|បឋមសិក្សា
+schoolLevel_middle|Trung học cơ sở|중학교|Middle school|Средняя школа|Дунд сургууль|O‘rta maktab|Орта мектеп|អនុវិទ្យាល័យ
+schoolLevel_high|Trung học phổ thông|고등학교|High school|Старшая школа|Ахлах сургууль|Yuqori sinflar|Жоғары сыныптар|វិទ្យាល័យ
+e_featureRestricted|Tính năng này đang bị giới hạn. Hãy hỏi giáo viên của anh/chị.|이 기능은 제한되어 있습니다. 선생님께 문의하세요.|This feature is restricted. Ask your teacher.|Эта функция ограничена. Обратитесь к учителю.|Энэ боломж хязгаарлагдсан. Багшаасаа асуугаарай.|Bu funksiya cheklangan. O‘qituvchingizga murojaat qiling.|Бұл мүмкіндік шектеулі. Мұғаліміңізге хабарласыңыз.|មុខងារនេះត្រូវបានកំណត់។ សូមសួរគ្រូ។
+studentPermissions|Quyền của học sinh|학생 권한|Student permissions|Права ученика|Сурагчийн эрх|O‘quvchi ruxsatlari|Оқушы рұқсаттары|សិទ្ធិសិស្ស
+downloadRoster|Tải danh sách lớp|학급 명단 다운로드|Download class roster|Скачать список класса|Ангийн жагсаалт татах|Sinf ro‘yxatini yuklash|Сынып тізімін жүктеу|ទាញយកបញ្ជីថ្នាក់
+classActivity|Hoạt động lớp|학급 활동|Class activity|Активность класса|Ангийн үйл ажиллагаа|Sinf faoliyati|Сынып белсенділігі|សកម្មភាពថ្នាក់
+classMetric_students|Học sinh|학생|Students|Ученики|Сурагчид|O‘quvchilar|Оқушылар|សិស្ស
+classMetric_approved|Bài đã đăng|공개된 글|Published posts|Опубликованные записи|Нийтэлсэн бичвэр|E’lon qilingan postlar|Жарияланған жазбалар|ប្រកាសដែលបានផ្សាយ
+classMetric_waiting|Chờ duyệt bài|검토할 글|Posts awaiting review|Записи на проверке|Шалгах бичвэр|Tekshiruvdagi postlar|Тексерілетін жазбалар|ប្រកាសរង់ចាំពិនិត្យ
+classMetric_comments|Bình luận|댓글|Comments|Комментарии|Сэтгэгдэл|Izohlar|Пікірлер|មតិ
+savedPosts|Bài đã lưu|저장한 글|Saved posts|Сохранённые записи|Хадгалсан бичвэр|Saqlangan postlar|Сақталған жазбалар|ប្រកាសដែលបានរក្សាទុក
+savePost|Lưu bài|글 저장|Save post|Сохранить запись|Бичвэр хадгалах|Postni saqlash|Жазбаны сақтау|រក្សាទុកប្រកាស
+unsavePost|Bỏ lưu bài|글 저장 취소|Unsave post|Убрать из сохранённых|Хадгалснаас хасах|Saqlangandan olib tashlash|Сақтаудан алып тастау|ដកប្រកាសចេញពីការរក្សាទុក
+emptySavedPosts|Anh/chị chưa lưu bài nào trong bảng này.|이 게시판에 저장한 글이 없습니다.|You have no saved posts on this board.|На этой доске нет сохранённых записей.|Энэ самбарт хадгалсан бичвэр алга.|Bu doskada saqlangan post yo‘q.|Бұл тақтада сақталған жазба жоқ.|មិនមានប្រកាសដែលបានរក្សាទុកក្នុងក្ដារនេះទេ។
+copyPostLink|Chép link bài|글 링크 복사|Copy post link|Скопировать ссылку на запись|Бичвэрийн холбоосыг хуулах|Post havolasini nusxalash|Жазба сілтемесін көшіру|ចម្លងតំណប្រកាស
+postsWithFiles|Có tệp đính kèm|첨부 파일 있음|With attachments|С вложениями|Хавсралттай|Ilovali|Тіркемесі бар|មានឯកសារភ្ជាប់
+sortPosts|Sắp xếp bài|글 정렬|Sort posts|Сортировка записей|Бичвэр эрэмбэлэх|Postlarni saralash|Жазбаларды сұрыптау|តម្រៀបប្រកាស
+sort_newest|Mới nhất|최신순|Newest first|Сначала новые|Шинэ нь эхэнд|Avval yangilari|Алдымен жаңалары|ថ្មីៗមុន
+sort_oldest|Cũ nhất|오래된 순|Oldest first|Сначала старые|Хуучин нь эхэнд|Avval eskilari|Алдымен ескілері|ចាស់ៗមុន
+sort_popular|Nhiều lượt thích|좋아요순|Most liked|По отметкам «Нравится»|Хамгийн олон таалагдсан|Eng ko‘p yoqtirilgan|Ең көп ұнатылған|ពេញចិត្តច្រើនបំផុត
+register|Tạo tài khoản|회원가입|Create account|Создать аккаунт|Бүртгэл үүсгэх|Hisob yaratish|Тіркелгі ашу|បង្កើតគណនី
+showPassword|Hiện mật khẩu|비밀번호 표시|Show password|Показать пароль|Нууц үг харуулах|Parolni ko‘rsatish|Құпиясөзді көрсету|បង្ហាញពាក្យសម្ងាត់
+hidePassword|Ẩn mật khẩu|비밀번호 숨기기|Hide password|Скрыть пароль|Нууц үг нуух|Parolni yashirish|Құпиясөзді жасыру|លាក់ពាក្យសម្ងាត់
+confirmPassword|Nhập lại mật khẩu|비밀번호 확인|Confirm password|Повторите пароль|Нууц үгээ давтана уу|Parolni takrorlang|Құпиясөзді қайталаңыз|បញ្ចូលពាក្យសម្ងាត់ម្ដងទៀត
+e_passwordMismatch|Hai mật khẩu chưa khớp.|비밀번호가 일치하지 않습니다.|The passwords do not match.|Пароли не совпадают.|Нууц үгс таарахгүй байна.|Parollar bir xil emas.|Құпиясөздер сәйкес емес.|ពាក្យសម្ងាត់មិនត្រូវគ្នា។
+e_usernameUsed|Tên đăng nhập này đã được dùng.|이미 사용 중인 아이디입니다.|That username is already in use.|Это имя пользователя уже занято.|Энэ хэрэглэгчийн нэр ашиглагдаж байна.|Bu foydalanuvchi nomi band.|Бұл пайдаланушы аты бос емес.|ឈ្មោះអ្នកប្រើនេះត្រូវបានប្រើហើយ។
 library|Thư viện bảng|게시판 보관함|Board library|Библиотека досок|Самбарын сан|Doskalar kutubxonasi|Тақта кітапханасы|បណ្ណាល័យក្ដារ
 recent|Gần đây|최근 본 게시판|Recently viewed|Недавние|Сүүлд үзсэн|Yaqinda ko‘rilgan|Жақында қаралған|បានមើលថ្មីៗ
 created|Bảng tôi tạo|내가 만든 게시판|Created by me|Мои доски|Миний үүсгэсэн|Men yaratgan|Мен құрған|ខ្ញុំបានបង្កើត
@@ -112,6 +145,171 @@ e_archiveSetup|Trường chưa kết nối kho lưu trữ. Dữ liệu vẫn đ�
 e_archiveChanged|Bản sao không trùng với dữ liệu hiện tại. Hãy tải bản sao mới.|사본이 현재 자료와 다릅니다. 새 사본을 내려받아 주세요.|The copy differs from the current data. Download a new copy.|Копия отличается от текущих данных. Скачайте новую копию.|Хуулбар одоогийн мэдээлэлтэй таарахгүй. Шинэ хуулбар татна уу.|Nusxa hozirgi ma’lumotlarga mos emas. Yangi nusxani yuklang.|Көшірме ағымдағы дерекке сәйкес емес. Жаңа көшірмені жүктеңіз.|ច្បាប់ចម្លងខុសពីទិន្នន័យបច្ចុប្បន្ន។ សូមទាញយកច្បាប់ចម្លងថ្មី។
 archiveInDays|Còn {n} ngày đến mốc 60 ngày. Vui lòng xem lại tùy chọn lưu trữ.|60일 기준까지 {n}일 남았습니다. 보관 옵션을 검토해 주세요.|{n} days until the 60-day mark. Review archive options.|До 60-дневного срока осталось {n} дн. Проверьте параметры архивации.|60 хоногийн босго хүртэл {n} хоног үлдлээ. Архивын сонголтыг шалгана уу.|60 kunlik muddatgacha {n} kun qoldi. Arxiv sozlamalarini ko‘ring.|60 күндік межеге {n} күн қалды. Мұрағаттау параметрлерін қараңыз.|នៅសល់ {n} ថ្ងៃដល់កំណត់ 60 ថ្ងៃ។ សូមពិនិត្យជម្រើសរក្សាទុក។
 e_archivePending|Hãy xử lý các bài chưa duyệt trước khi lưu trữ.|보관하기 전에 미승인 글을 처리해 주세요.|Review pending posts before archiving.|Рассмотрите записи на модерации перед архивацией.|Архивлахаас өмнө хүлээгдэж буй нийтлэлийг шалгана уу.|Arxivlashdan oldin kutilayotgan postlarni ko‘rib chiqing.|Мұрағаттау алдында мақұлданбаған жазбаларды қараңыз.|សូមពិនិត្យប្រកាសដែលកំពុងរង់ចាំមុនរក្សាទុក។
+registerStudentHelp|Từ đủ 14 tuổi có thể tự đăng ký rồi nhận lời mời vào lớp.|만 14세부터 직접 가입하고 학급 초대를 받을 수 있습니다.|Students aged 14 or older can sign up and receive class invitations.|С 14 лет можно зарегистрироваться и получать приглашения в класс.|14 наснаас бүртгүүлж ангийн урилга авч болно.|14 yoshdan mustaqil ro‘yxatdan o‘tib, sinf takliflarini olish mumkin.|14 жастан бастап тіркеліп, сынып шақыруларын алуға болады.|អ្នកអាយុចាប់ពី 14 ឆ្នាំអាចចុះឈ្មោះ និងទទួលការអញ្ជើញចូលថ្នាក់។
+registerTeacherHelp|Từ đủ 18 tuổi có thể gửi yêu cầu. Nhà trường xác minh trước khi cấp quyền giáo viên.|만 18세부터 신청할 수 있습니다. 학교 확인 후 교사 권한이 부여됩니다.|Adults aged 18 or older can apply. The school verifies applicants before granting teacher access.|С 18 лет можно подать заявку. Школа проверяет заявителя перед предоставлением прав учителя.|18 наснаас хүсэлт гаргана. Сургууль шалгасны дараа багшийн эрх олгоно.|18 yoshdan ariza topshirish mumkin. Maktab tekshirgach, o‘qituvchi huquqini beradi.|18 жастан өтініш беруге болады. Мектеп тексерген соң мұғалім құқығын береді.|អ្នកអាយុចាប់ពី 18 ឆ្នាំអាចដាក់សំណើ។ សាលាផ្ទៀងផ្ទាត់មុនផ្តល់សិទ្ធិគ្រូ។
+e_teacherPending|Tài khoản giáo viên đang chờ nhà trường xác minh. Sau khi được duyệt, hãy đăng nhập lại.|교사 계정이 학교 확인을 기다리고 있습니다. 승인 후 다시 로그인해 주세요.|Your teacher account is awaiting school verification. Sign in once it is approved.|Аккаунт учителя ожидает проверки школой. Войдите после подтверждения.|Багшийн бүртгэл сургуулийн баталгаажуулалтыг хүлээж байна. Зөвшөөрсний дараа нэвтэрнэ үү.|O‘qituvchi hisobi maktab tekshiruvini kutmoqda. Tasdiqlangach, tizimga kiring.|Мұғалім тіркелгісі мектептің растауын күтіп тұр. Мақұлданғаннан кейін кіріңіз.|គណនីគ្រូកំពុងរង់ចាំសាលាផ្ទៀងផ្ទាត់។ សូមចូលក្រោយការអនុម័ត។
+e_under14|Nếu em dưới 14 tuổi, hãy nhờ nhà trường cấp tài khoản sau khi đã xác nhận sự đồng ý của người giám hộ.|만 14세 미만은 보호자 동의 확인 후 학교에서 계정을 발급받아 주세요.|If you are under 14, ask your school for an account after it confirms your guardian’s consent.|Если вам меньше 14 лет, попросите школу создать аккаунт после проверки согласия опекуна.|14 нас хүрээгүй бол асран хамгаалагчийн зөвшөөрлийг баталгаажуулсны дараа сургуулиасаа бүртгэл аваарай.|14 yoshdan kichik bo‘lsangiz, vasiy roziligi tekshirilgach, maktabdan hisob so‘rang.|14 жасқа толмасаңыз, қамқоршының келісімі расталған соң мектептен тіркелгі сұраңыз.|ប្រសិនបើអ្នកអាយុក្រោម 14 ឆ្នាំ សូមស្នើគណនីពីសាលា ក្រោយបញ្ជាក់ការយល់ព្រមពីអាណាព្យាបាល។
+e_refreshAge|Hãy chọn Tạo tài khoản học sinh và nhập thông tin đăng nhập cũ để xác nhận lại tuổi. Nếu dưới 14 tuổi, hãy liên hệ nhà trường.|회원가입에서 학생 계정과 기존 로그인 정보로 나이를 다시 확인해 주세요. 만 14세 미만은 학교에 문의하세요.|Verify your age using student signup and your original credentials. If under 14, contact your school.|Уточните возраст при регистрации ученика со старыми данными. Если вам меньше 14 лет, обратитесь в школу.|Хуучин нэвтрэх мэдээллээр сурагчийн бүртгэлд насаа баталгаажуулна уу. 14 нас хүрээгүй бол сургуультайгаа холбогдоно уу.|O‘quvchi ro‘yxatidan o‘tishda eski login ma’lumotlari bilan yoshingizni tasdiqlang. 14 yoshdan kichik bo‘lsangiz, maktabga murojaat qiling.|Оқушы ретінде бұрынғы деректермен тіркеліп, жасыңызды растаңыз. 14 жасқа толмасаңыз, мектепке хабарласыңыз.|សូមបញ្ជាក់អាយុឡើងវិញតាមការចុះឈ្មោះសិស្សដោយប្រើព័ត៌មានចូលចាស់។ បើអាយុក្រោម 14 ឆ្នាំ សូមទាក់ទងសាលា។
+teacherApprovals|Duyệt tài khoản giáo viên|교사 계정 승인|Teacher approvals|Заявки учителей|Багшийн бүртгэл батлах|O‘qituvchi hisoblarini tasdiqlash|Мұғалім тіркелгісін мақұлдау|អនុម័តគណនីគ្រូ
+teacherPendingShort|Chờ xác minh|확인 대기|Awaiting verification|Ожидает проверки|Шалгалт хүлээж байна|Tekshiruv kutilmoqda|Растау күтілуде|រង់ចាំការផ្ទៀងផ្ទាត់
+approveTeacher|Duyệt giáo viên|교사 승인|Approve teacher|Подтвердить учителя|Багшийг батлах|O‘qituvchini tasdiqlash|Мұғалімді мақұлдау|អនុម័តគ្រូ
+verifyTeacher|Tôi đã xác minh đây là giáo viên của trường.|이 사용자가 학교 교사임을 확인했습니다.|I verified that this person teaches at the school.|Я подтвердил, что этот человек преподаёт в школе.|Энэ хүн сургуулийн багш болохыг шалгасан.|Bu shaxs maktabda dars berishini tekshirdim.|Бұл адамның мектеп мұғалімі екенін тексердім.|ខ្ញុំបានផ្ទៀងផ្ទាត់ថាបុគ្គលនេះជាគ្រូនៅសាលា។
+e_teacherVerification|Vui lòng xác nhận đã kiểm tra danh tính và vai trò tại trường.|신원과 학교 소속을 확인해 주세요.|Confirm you verified their identity and school role.|Подтвердите проверку личности и роли в школе.|Хэн болох болон сургуулийн үүргийг нь баталгаажуулна уу.|Shaxsi va maktabdagi rolini tekshirganingizni tasdiqlang.|Жеке басы мен мектептегі рөлін тексергеніңізді растаңыз.|សូមបញ្ជាក់ថាបានផ្ទៀងផ្ទាត់អត្តសញ្ញាណ និងតួនាទីនៅសាលា។
+noTeacherRequests|Không có tài khoản giáo viên đang chờ.|승인 대기 중인 교사 계정이 없습니다.|No teacher accounts are waiting.|Нет заявок учителей.|Хүлээгдэж буй багшийн бүртгэл алга.|Kutilayotgan o‘qituvchi hisobi yo‘q.|Күтілудегі мұғалім тіркелгісі жоқ.|គ្មានគណនីគ្រូកំពុងរង់ចាំទេ។
+inviteStudents|Mời học sinh|학생 초대|Invite students|Пригласить учеников|Сурагч урих|O‘quvchilarni taklif qilish|Оқушыларды шақыру|អញ្ជើញសិស្ស
+provisionStudents|Cấp tài khoản học sinh|학생 계정 발급|Issue student accounts|Выдать аккаунты ученикам|Сурагчийн бүртгэл олгох|O‘quvchi hisoblarini berish|Оқушы тіркелгісін беру|ផ្តល់គណនីសិស្ស
+guardianConsent|Tôi xác nhận nhà trường đã kiểm tra và lưu sự đồng ý của người giám hộ cho tất cả học sinh trong danh sách.|명단의 모든 학생에 대해 학교가 보호자 동의를 확인하고 기록했습니다.|I confirm the school verified and recorded guardian consent for every listed student.|Я подтверждаю, что школа проверила и зафиксировала согласие опекунов всех указанных учеников.|Жагсаалтад буй сурагч бүрийн асран хамгаалагчийн зөвшөөрлийг сургууль шалгаж бүртгэсэн.|Maktab ro‘yxatdagi har bir o‘quvchining vasiy roziligini tekshirgan va qayd etgan.|Мектеп тізімдегі әр оқушының қамқоршы келісімін тексеріп, тіркеді.|ខ្ញុំបញ្ជាក់ថាសាលាបានផ្ទៀងផ្ទាត់ និងកត់ត្រាការយល់ព្រមពីអាណាព្យាបាលសម្រាប់សិស្សទាំងអស់ក្នុងបញ្ជី។
+e_guardianConsent|Vui lòng xác nhận nhà trường đã kiểm tra sự đồng ý của người giám hộ.|보호자 동의 확인을 완료해 주세요.|Confirm the school verified guardian consent.|Подтвердите проверку согласия опекуна школой.|Сургууль асран хамгаалагчийн зөвшөөрлийг шалгасныг батална уу.|Maktab vasiy roziligini tekshirganini tasdiqlang.|Мектеп қамқоршы келісімін тексергенін растаңыз.|សូមបញ្ជាក់ថាសាលាបានពិនិត្យការយល់ព្រមពីអាណាព្យាបាល។
+invite_invited|Đã gửi lời mời cho {n}.|{n} 학생에게 초대를 보냈습니다.|Invited {n}.|Приглашены {n}.|{n} сурагчид урилга илгээв.|{n} taklif qilindi.|{n} шақырылды.|បានអញ្ជើញ {n}។
+invite_unavailable|Không tìm thấy tài khoản học sinh có thể mời cho {n}.|{n} 학생 계정을 찾을 수 없습니다.|No eligible student account was found for {n}.|Не найдены подходящие аккаунты учеников: {n}.|Урих боломжтой сурагчийн бүртгэл олдсонгүй: {n}.|Taklif qilinadigan o‘quvchi hisobi topilmadi: {n}.|Шақыруға жарамды оқушы тіркелгісі табылмады: {n}.|រកមិនឃើញគណនីសិស្សដែលអាចអញ្ជើញបានសម្រាប់ {n}។
+invite_guardianRequired|Nhà trường cần kiểm tra lại tài khoản của {n}.|학교에서 {n} 계정을 확인해야 합니다.|The school needs to review the accounts for {n}.|Школе нужно проверить аккаунты: {n}.|Сургууль {n} бүртгэлийг шалгах шаардлагатай.|Maktab {n} hisoblarini tekshirishi kerak.|Мектеп {n} тіркелгілерін тексеруі керек.|សាលាត្រូវពិនិត្យគណនីរបស់ {n}។
+invite_alreadyJoined|Đã là thành viên lớp: {n}.|이미 학급에 참여 중: {n}.|Already in this class: {n}.|Уже в классе: {n}.|Ангид аль хэдийн орсон: {n}.|Sinfda mavjud: {n}.|Сыныпта бар: {n}.|នៅក្នុងថ្នាក់រួចហើយ៖ {n}។
+invite_alreadyInvited|Đã có lời mời hiệu lực cho {n}.|{n} 학생에게 유효한 초대가 있습니다.|An invitation is already pending for {n}.|Уже есть действующее приглашение: {n}.|{n} сурагчид хүчинтэй урилга байгаа.|{n} uchun amal qiluvchi taklif bor.|{n} үшін жарамды шақыру бар.|មានការអញ្ជើញកំពុងរង់ចាំសម្រាប់ {n}។
+classInvitations|Lời mời vào lớp|학급 초대|Class invitations|Приглашения в класс|Ангийн урилга|Sinf takliflari|Сынып шақырулары|ការអញ្ជើញចូលថ្នាក់
+pendingInvitations|Lời mời đang chờ|응답 대기 중인 초대|Pending invitations|Приглашения без ответа|Хариу хүлээж буй урилга|Javob kutilayotgan takliflar|Жауап күтіп тұрған шақырулар|ការអញ្ជើញកំពុងរង់ចាំ
+invitedBy|Người mời: {n}|초대한 사람: {n}|Invited by {n}|Пригласил: {n}|Урьсан хүн: {n}|Taklif qilgan: {n}|Шақырған: {n}|អញ្ជើញដោយ {n}
+acceptInvite|Vào lớp|참여하기|Join class|Вступить в класс|Ангид орох|Sinfga qo‘shilish|Сыныпқа кіру|ចូលថ្នាក់
+declineInvite|Từ chối|거절|Decline|Отклонить|Татгалзах|Rad etish|Бас тарту|បដិសេធ
+cancelInvite|Thu hồi lời mời|초대 취소|Cancel invitation|Отозвать приглашение|Урилга цуцлах|Taklifni bekor qilish|Шақыруды қайтарып алу|ដកការអញ្ជើញ
+e_inviteGone|Lời mời này đã hết hạn hoặc không còn hiệu lực.|이 초대는 만료되었거나 더 이상 유효하지 않습니다.|This invitation has expired or is no longer available.|Это приглашение истекло или отозвано.|Урилгын хугацаа дууссан эсвэл хүчингүй болсон.|Taklif muddati tugagan yoki endi amal qilmaydi.|Шақырудың мерзімі өткен немесе ол жарамсыз.|ការអញ្ជើញនេះផុតកំណត់ ឬលែងមានសុពលភាព។
+instructors|Giáo viên của lớp|학급 교사|Class teachers|Учителя класса|Ангийн багш нар|Sinf o‘qituvchilari|Сынып мұғалімдері|គ្រូប្រចាំថ្នាក់
+classOwner|Chủ lớp|학급 소유자|Class owner|Владелец класса|Ангийн эзэмшигч|Sinf egasi|Сынып иесі|ម្ចាស់ថ្នាក់
+addInstructor|Thêm giáo viên đồng giảng|공동 교사 추가|Add a co-teacher|Добавить второго учителя|Хамтран заах багш нэмэх|Hamkor o‘qituvchi qo‘shish|Бірлескен мұғалім қосу|បន្ថែមគ្រូបង្រៀនរួម
+removeInstructor|Gỡ quyền đồng giảng|공동 교사 권한 해제|Remove co-teacher access|Отозвать права второго учителя|Хамтран заах эрхийг хасах|Hamkor o‘qituvchi huquqini olib tashlash|Бірлескен мұғалім құқығын алып тастау|ដកសិទ្ធិគ្រូបង្រៀនរួម
+removeInstructorAsk|Gỡ quyền đồng giảng của {n}?|{n}의 공동 교사 권한을 해제할까요?|Remove co-teacher access for {n}?|Отозвать права второго учителя у {n}?|{n} багшийн хамтран заах эрхийг хасах уу?|{n}ning hamkor o‘qituvchi huquqi olib tashlansinmi?|{n} пайдаланушысының бірлескен мұғалім құқығы алынып тасталсын ба?|ដកសិទ្ធិគ្រូបង្រៀនរួមរបស់ {n}?
+e_classOwner|Chủ lớp hoặc tài khoản nhà trường mới có quyền này.|학급 소유자나 학교 계정만 이 작업을 할 수 있습니다.|This action requires the class owner or a school account.|Это действие доступно владельцу класса или аккаунту школы.|Зөвхөн ангийн эзэмшигч эсвэл сургуулийн бүртгэл энэ үйлдлийг хийнэ.|Bu amal uchun sinf egasi yoki maktab hisobi kerak.|Бұл әрекетті сынып иесі немесе мектеп тіркелгісі орындауы керек.|សកម្មភាពនេះត្រូវការម្ចាស់ថ្នាក់ ឬគណនីសាលា។
+e_instructorMissing|Không tìm thấy tài khoản giáo viên đã được xác minh.|확인된 교사 계정을 찾을 수 없습니다.|No verified teacher account was found.|Подтверждённый аккаунт учителя не найден.|Баталгаажсан багшийн бүртгэл олдсонгүй.|Tasdiqlangan o‘qituvchi hisobi topilmadi.|Расталған мұғалім тіркелгісі табылмады.|រកមិនឃើញគណនីគ្រូដែលបានផ្ទៀងផ្ទាត់។
+e_classArchived|Lớp đã lưu trữ. Hãy mở lại lớp để thực hiện thao tác này.|보관된 학급입니다. 먼저 학급을 다시 열어 주세요.|This class is archived. Reopen it to perform this action.|Класс в архиве. Откройте его снова для этого действия.|Анги архивлагдсан. Энэ үйлдлийг хийхийн тулд ангийг дахин нээнэ үү.|Sinf arxivlangan. Bu amal uchun uni qayta oching.|Сынып мұрағатталған. Бұл әрекет үшін сыныпты қайта ашыңыз.|ថ្នាក់ត្រូវបានរក្សាទុក។ សូមបើកថ្នាក់ឡើងវិញ ដើម្បីធ្វើសកម្មភាពនេះ។
+today|Hôm nay|오늘|Today|Сегодня|Өнөөдөр|Bugun|Бүгін|ថ្ងៃនេះ
+todayClasses|Lớp học|학급|Classes|Классы|Ангиуд|Sinflar|Сыныптар|ថ្នាក់រៀន
+todayResume|Bảng đã xem gần đây|최근에 본 보드|Recently viewed boards|Недавно просмотренные доски|Сүүлд үзсэн самбарууд|Oxirgi ko‘rilgan doskalar|Жақында қаралған тақталар|ក្តារដែលបានមើលថ្មីៗ
+todayReview|Bài cần duyệt|검토할 글|Posts to review|Записи на проверку|Хянах нийтлэл|Ko‘rib chiqiladigan postlar|Тексерілетін жазбалар|ប្រកាសត្រូវពិនិត្យ
+todayActivity|Hoạt động|활동|Activity|События|Үйл ажиллагаа|Faoliyat|Әрекеттер|សកម្មភាព
+todayWeek|Tuần này|이번 주|This week|Эта неделя|Энэ долоо хоног|Bu hafta|Осы апта|សប្ដាហ៍នេះ
+todayWeekFrom|Tuần từ {n}|{n}부터 시작하는 주|Week of {n}|Неделя с {n}|{n}-аас эхлэх долоо хоног|{n} dan boshlangan hafta|{n} күнінен басталатын апта|សប្ដាហ៍ចាប់ពី {n}
+todayPrevWeek|Tuần trước|이전 주|Previous week|Предыдущая неделя|Өмнөх долоо хоног|Oldingi hafta|Алдыңғы апта|សប្ដាហ៍មុន
+todayNextWeek|Tuần sau|다음 주|Next week|Следующая неделя|Дараагийн долоо хоног|Keyingi hafta|Келесі апта|សប្ដាហ៍បន្ទាប់
+todayHasActivity|Có hoạt động|활동 있음|Has activity|Есть события|Үйл ажиллагаатай|Faoliyat bor|Әрекет бар|មានសកម្មភាព
+todayNoBoards|Bảng sẽ hiện ở đây sau khi bạn mở xem.|보드를 열어 보면 최근 목록에 표시됩니다.|Boards appear here after you open them.|Открытые доски появятся здесь.|Самбар нээж үзсэний дараа энд гарна.|Doskani ochganingizdan so‘ng u shu yerda chiqadi.|Ашқан тақталарыңыз осында көрсетіледі.|ក្តារនឹងបង្ហាញនៅទីនេះបន្ទាប់ពីអ្នកបើកមើល។
+todayNoActivity|Tuần này chưa có hoạt động.|이번 주에는 활동이 없습니다.|There is no activity this week.|На этой неделе нет событий.|Энэ долоо хоногт үйл ажиллагаа алга.|Bu hafta faoliyat yo‘q.|Осы аптада әрекет жоқ.|សប្ដាហ៍នេះមិនមានសកម្មភាពទេ។
+todayNoActivityDay|Ngày này chưa có hoạt động.|이 날짜에는 활동이 없습니다.|There is no activity on this day.|В этот день нет событий.|Энэ өдөр үйл ажиллагаа алга.|Bu kuni faoliyat yo‘q.|Бұл күні әрекет жоқ.|ថ្ងៃនេះមិនមានសកម្មភាពទេ។
+todayLoadError|Chưa tải được mục này.|이 항목을 불러오지 못했습니다.|This section could not load.|Не удалось загрузить этот раздел.|Энэ хэсгийг ачаалж чадсангүй.|Bu bo‘limni yuklab bo‘lmadi.|Бұл бөлім жүктелмеді.|មិនអាចផ្ទុកផ្នែកនេះបាន។
+todayRetry|Tải lại|다시 불러오기|Try again|Попробовать снова|Дахин ачаалах|Qayta yuklash|Қайта жүктеу|ផ្ទុកឡើងវិញ
+skipToContent|Đến nội dung chính|본문 바로가기|Skip to main content|Перейти к основному содержанию|Үндсэн агуулга руу очих|Asosiy mazmunga o‘tish|Негізгі мазмұнға өту|ទៅកាន់ខ្លឹមសារសំខាន់
+todayClassCount|{n} lớp đang mở|열린 학급 {n}개|{n} active classes|Активных классов: {n}|Идэвхтэй анги: {n}|Faol sinflar: {n}|Ашық сыныптар: {n}|ថ្នាក់កំពុងបើក {n}
+todayInviteCount|{n} lời mời vào lớp|학급 초대 {n}개|{n} class invitations|Приглашений в класс: {n}|Ангийн урилга: {n}|Sinf takliflari: {n}|Сынып шақырулары: {n}|ការអញ្ជើញចូលថ្នាក់ {n}
+planTasks|Việc cần làm|할 일|To-do|Задачи|Хийх ажил|Vazifalar|Тапсырмалар|កិច្ចការត្រូវធ្វើ
+planCalendar|Lịch học|학습 달력|Study calendar|Учебный календарь|Хичээлийн хуанли|O‘qish taqvimi|Оқу күнтізбесі|ប្រតិទិនសិក្សា
+planLocal|Kế hoạch cá nhân được lưu trong trình duyệt này.|개인 계획은 이 브라우저에 저장됩니다.|Your personal plan is saved in this browser.|Личный план хранится в этом браузере.|Хувийн төлөвлөгөө энэ хөтөчид хадгалагдана.|Shaxsiy reja shu brauzerda saqlanadi.|Жеке жоспар осы браузерде сақталады.|ផែនការផ្ទាល់ខ្លួនត្រូវបានរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។
+planAdd|Thêm việc|할 일 추가|Add a task|Добавить задачу|Ажил нэмэх|Vazifa qo‘shish|Тапсырма қосу|បន្ថែមកិច្ចការ
+planEdit|Sửa|수정|Edit|Изменить|Засах|Tahrirlash|Өңдеу|កែសម្រួល
+planTitle|Việc cần làm|할 일 이름|Task name|Название задачи|Ажлын нэр|Vazifa nomi|Тапсырма атауы|ឈ្មោះកិច្ចការ
+planDate|Ngày đến hạn|마감일|Due date|Срок|Дуусах огноо|Tugatish sanasi|Мерзімі|ថ្ងៃផុតកំណត់
+planNote|Ghi chú cá nhân|개인 메모|Personal note|Личная заметка|Хувийн тэмдэглэл|Shaxsiy eslatma|Жеке жазба|កំណត់ចំណាំផ្ទាល់ខ្លួន
+planPersonal|Việc cá nhân|개인 할 일|Personal task|Личная задача|Хувийн ажил|Shaxsiy vazifa|Жеке тапсырма|កិច្ចការផ្ទាល់ខ្លួន
+planUnavailableClass|Lớp không còn mở|열려 있지 않은 학급|Class no longer active|Класс закрыт|Хаагдсан анги|Yopilgan sinf|Жабылған сынып|ថ្នាក់បានបិទ
+planAllClasses|Tất cả lớp và việc cá nhân|전체 학급 및 개인 할 일|All classes and personal tasks|Все классы и личные задачи|Бүх анги ба хувийн ажил|Barcha sinflar va shaxsiy vazifalar|Барлық сыныптар мен жеке тапсырмалар|ថ្នាក់ទាំងអស់ និងកិច្ចការផ្ទាល់ខ្លួន
+planFilterLabel|Lọc theo trạng thái|상태별 필터|Filter by status|Фильтр по статусу|Төлөвөөр шүүх|Holat bo‘yicha saralash|Күйі бойынша сүзу|តម្រងតាមស្ថានភាព
+planFilter_all|Tất cả|전체|All|Все|Бүгд|Barchasi|Барлығы|ទាំងអស់
+planFilter_open|Chưa xong|미완료|Open|В работе|Дуусаагүй|Bajarilmagan|Аяқталмаған|មិនទាន់រួច
+planFilter_done|Đã xong|완료|Completed|Завершено|Дууссан|Bajarilgan|Аяқталған|បានបញ្ចប់
+planDelete|Xóa việc|할 일 삭제|Delete task|Удалить задачу|Ажил устгах|Vazifani o‘chirish|Тапсырманы жою|លុបកិច្ចការ
+planDeleteAsk|Xóa việc «{n}»?|‘{n}’ 할 일을 삭제할까요?|Delete “{n}”?|Удалить задачу «{n}»?|«{n}» ажлыг устгах уу?|“{n}” vazifasi o‘chirilsinmi?|«{n}» тапсырмасы жойылсын ба?|លុបកិច្ចការ «{n}» មែនទេ?
+planDoneFor|Đánh dấu đã xong: {n}|완료 표시: {n}|Mark complete: {n}|Отметить завершённой: {n}|Дууссан гэж тэмдэглэх: {n}|Bajarilgan deb belgilash: {n}|Аяқталды деп белгілеу: {n}|សម្គាល់ថាបានបញ្ចប់៖ {n}
+planUndoFor|Đánh dấu chưa xong: {n}|미완료 표시: {n}|Mark incomplete: {n}|Отметить незавершённой: {n}|Дуусаагүй гэж тэмдэглэх: {n}|Bajarilmagan deb belgilash: {n}|Аяқталмады деп белгілеу: {n}|សម្គាល់ថាមិនទាន់រួច៖ {n}
+planOverdue|Quá hạn|기한 지남|Overdue|Просрочено|Хугацаа хэтэрсэн|Muddati o‘tgan|Мерзімі өткен|ហួសកំណត់
+planThisWeek|Trong tuần đã chọn|선택한 주|Selected week|Выбранная неделя|Сонгосон долоо хоног|Tanlangan hafta|Таңдалған апта|សប្ដាហ៍ដែលបានជ្រើស
+planEmpty|Chưa có việc nào ở mục này.|이 목록에 할 일이 없습니다.|There are no tasks in this list.|В этом списке нет задач.|Энэ жагсаалтад ажил алга.|Bu ro‘yxatda vazifa yo‘q.|Бұл тізімде тапсырма жоқ.|មិនមានកិច្ចការក្នុងបញ្ជីនេះទេ។
+planEmptyWeek|Chưa có việc nào trong khoảng ngày đã chọn.|선택한 날짜에 할 일이 없습니다.|There are no tasks for the selected dates.|На выбранные даты задач нет.|Сонгосон өдрүүдэд ажил алга.|Tanlangan kunlarda vazifa yo‘q.|Таңдалған күндерде тапсырма жоқ.|មិនមានកិច្ចការសម្រាប់កាលបរិច្ឆេទដែលបានជ្រើសទេ។
+planOpen|Mở kế hoạch|계획 열기|Open planner|Открыть план|Төлөвлөгөө нээх|Rejani ochish|Жоспарды ашу|បើកផែនការ
+e_planTitle|Nhập tên việc cần làm, tối đa 100 ký tự.|할 일 이름을 100자 이내로 입력해 주세요.|Enter a task name of up to 100 characters.|Введите название задачи до 100 символов.|Ажлын нэрийг 100 тэмдэгтэд багтаан оруулна уу.|Vazifa nomini 100 belgigacha kiriting.|Тапсырма атауын 100 таңбаға дейін енгізіңіз.|បញ្ចូលឈ្មោះកិច្ចការមិនលើសពី 100 តួអក្សរ។
+e_planDate|Chọn ngày đến hạn hợp lệ.|올바른 마감일을 선택해 주세요.|Choose a valid due date.|Выберите допустимый срок.|Зөв дуусах огноо сонгоно уу.|To‘g‘ri tugatish sanasini tanlang.|Жарамды мерзімді таңдаңыз.|ជ្រើសថ្ងៃផុតកំណត់ត្រឹមត្រូវ។
+e_planStorage|Không đọc hoặc lưu được kế hoạch. Hãy kiểm tra cài đặt lưu dữ liệu của trình duyệt.|계획을 읽거나 저장할 수 없습니다. 브라우저 저장 공간 설정을 확인해 주세요.|The planner could not read or save your data. Check browser storage settings.|Не удалось прочитать или сохранить план. Проверьте настройки хранилища браузера.|Төлөвлөгөөг унших эсвэл хадгалах боломжгүй. Хөтчийн хадгалалтын тохиргоог шалгана уу.|Rejani o‘qib yoki saqlab bo‘lmadi. Brauzer xotirasi sozlamalarini tekshiring.|Жоспарды оқу немесе сақтау мүмкін болмады. Браузер қоймасының параметрлерін тексеріңіз.|មិនអាចអាន ឬរក្សាទុកផែនការបានទេ។ សូមពិនិត្យការកំណត់ការផ្ទុកកម្មវិធីរុករក។
+studyTools|Góc học tập|학습 도구|Study tools|Учебные инструменты|Хичээлийн хэрэгсэл|O‘qish vositalari|Оқу құралдары|ឧបករណ៍សិក្សា
+studySchedule|Thời khóa biểu|시간표|Timetable|Расписание|Хичээлийн хуваарь|Dars jadvali|Сабақ кестесі|កាលវិភាគ
+studyWeekly|Các tiết học lặp hằng tuần theo giờ Hàn Quốc.|한국 시간 기준으로 매주 반복되는 수업입니다.|Lessons repeat weekly in Korea time.|Уроки повторяются еженедельно по корейскому времени.|Хичээл БНСУ-ын цагаар долоо хоног бүр давтагдана.|Darslar Koreya vaqti bilan har hafta takrorlanadi.|Сабақтар Корея уақытымен апта сайын қайталанады.|ថ្នាក់រៀនកើតឡើងរៀងរាល់សប្ដាហ៍តាមម៉ោងកូរ៉េ។
+studyLessons|Tiết học|수업|Lessons|Уроки|Хичээл|Darslar|Сабақтар|មេរៀន
+studyNextLesson|Tiết học sắp tới|다음 수업|Next lesson|Следующий урок|Дараагийн хичээл|Keyingi dars|Келесі сабақ|មេរៀនបន្ទាប់
+studyNoLessons|Chưa có tiết học nào trong thời khóa biểu.|시간표에 수업이 없습니다.|There are no lessons on the timetable.|В расписании пока нет уроков.|Хуваарьт хичээл алга.|Jadvalda hozircha dars yo‘q.|Кестеде әзірге сабақ жоқ.|មិនទាន់មានមេរៀនក្នុងកាលវិភាគទេ។
+studyAllClasses|Tất cả lớp|전체 학급|All classes|Все классы|Бүх анги|Barcha sinflar|Барлық сынып|ថ្នាក់ទាំងអស់
+studyAddLesson|Thêm tiết học|수업 추가|Add lesson|Добавить урок|Хичээл нэмэх|Dars qo‘shish|Сабақ қосу|បន្ថែមមេរៀន
+studyEditLesson|Sửa tiết học|수업 수정|Edit lesson|Изменить урок|Хичээл засах|Darsni tahrirlash|Сабақты өңдеу|កែមេរៀន
+studyDeleteLesson|Xóa tiết học|수업 삭제|Delete lesson|Удалить урок|Хичээл устгах|Darsni o‘chirish|Сабақты жою|លុបមេរៀន
+studyDeleteLessonAsk|Xóa tiết «{n}» khỏi lịch hằng tuần?|주간 시간표에서 ‘{n}’ 수업을 삭제할까요?|Remove “{n}” from the weekly timetable?|Удалить «{n}» из еженедельного расписания?|Долоо хоногийн хуваариас «{n}»-ийг устгах уу?|“{n}” haftalik jadvaldan o‘chirilsinmi?|«{n}» апталық кестеден жойылсын ба?|លុប «{n}» ចេញពីកាលវិភាគប្រចាំសប្ដាហ៍មែនទេ?
+studyWeekday|Ngày trong tuần|요일|Day of the week|День недели|Гараг|Hafta kuni|Апта күні|ថ្ងៃក្នុងសប្ដាហ៍
+studySubject|Tên tiết học|수업 이름|Lesson name|Название урока|Хичээлийн нэр|Dars nomi|Сабақ атауы|ឈ្មោះមេរៀន
+studyStart|Giờ bắt đầu|시작 시간|Start time|Время начала|Эхлэх цаг|Boshlanish vaqti|Басталу уақыты|ម៉ោងចាប់ផ្តើម
+studyEnd|Giờ kết thúc|종료 시간|End time|Время окончания|Дуусах цаг|Tugash vaqti|Аяқталу уақыты|ម៉ោងបញ្ចប់
+studyRoom|Phòng học|교실|Room|Кабинет|Анги танхим|Xona|Кабинет|បន្ទប់
+e_lessonInput|Nhập tên tiết học và chọn giờ kết thúc sau giờ bắt đầu.|수업 이름을 입력하고 시작 시간보다 늦은 종료 시간을 선택하세요.|Enter a lesson name and an end time after the start.|Введите название урока и время окончания позже начала.|Хичээлийн нэр оруулж, дуусах цагийг эхлэх цагаас хойш тохируулна уу.|Dars nomini va boshlanishidan keyingi tugash vaqtini kiriting.|Сабақ атауын және басталуынан кейінгі аяқталу уақытын енгізіңіз.|បញ្ចូលឈ្មោះមេរៀន និងម៉ោងបញ្ចប់ក្រោយម៉ោងចាប់ផ្តើម។
+e_lessonOverlap|Giờ này trùng với một tiết khác của lớp.|이 시간은 해당 학급의 다른 수업과 겹칩니다.|This time overlaps another lesson in the class.|Это время пересекается с другим уроком класса.|Энэ цаг ангийн өөр хичээлтэй давхцаж байна.|Bu vaqt sinfdagi boshqa dars bilan ustma-ust keladi.|Бұл уақыт сыныптың басқа сабағымен қабаттасады.|ម៉ោងនេះត្រួតជាមួយមេរៀនផ្សេងទៀតរបស់ថ្នាក់។
+studyLocal|Ghi chú và đồng hồ tập trung lưu trong trình duyệt này.|메모와 집중 타이머는 이 브라우저에 저장됩니다.|Notes and the focus timer are saved in this browser.|Заметки и таймер хранятся в этом браузере.|Тэмдэглэл ба таймер энэ хөтөчид хадгалагдана.|Eslatmalar va diqqat taymeri shu brauzerda saqlanadi.|Жазбалар мен таймер осы браузерде сақталады.|កំណត់ចំណាំ និងកម្មវិធីកំណត់ម៉ោងត្រូវបានរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។
+studyNotes|Ghi chú|메모|Notes|Заметки|Тэмдэглэл|Eslatmalar|Жазбалар|កំណត់ចំណាំ
+studyAddNote|Thêm ghi chú|메모 추가|Add note|Добавить заметку|Тэмдэглэл нэмэх|Eslatma qo‘shish|Жазба қосу|បន្ថែមកំណត់ចំណាំ
+studyNoteTitle|Tiêu đề ghi chú|메모 제목|Note title|Заголовок заметки|Тэмдэглэлийн гарчиг|Eslatma sarlavhasi|Жазба атауы|ចំណងជើងកំណត់ចំណាំ
+studyNoteBody|Nội dung ghi chú|메모 내용|Note text|Текст заметки|Тэмдэглэлийн агуулга|Eslatma matni|Жазба мәтіні|ខ្លឹមសារកំណត់ចំណាំ
+studyFindNote|Tìm ghi chú|메모 검색|Search notes|Поиск заметок|Тэмдэглэл хайх|Eslatmalarni qidirish|Жазбаларды іздеу|ស្វែងរកកំណត់ចំណាំ
+studyNotesEmpty|Chưa có ghi chú nào ở đây.|표시할 메모가 없습니다.|There are no notes to show.|Нет заметок для отображения.|Харуулах тэмдэглэл алга.|Ko‘rsatiladigan eslatma yo‘q.|Көрсетілетін жазба жоқ.|មិនមានកំណត់ចំណាំបង្ហាញទេ។
+studyPin|Ghim|고정|Pin|Закрепить|Тогтоох|Mahkamlash|Бекіту|ខ្ទាស់
+studyPinned|Đã ghim|고정됨|Pinned|Закреплено|Тогтоосон|Mahkamlangan|Бекітілді|បានខ្ទាស់
+studyUnpin|Bỏ ghim|고정 해제|Unpin|Открепить|Тогтоосныг цуцлах|Mahkamdan chiqarish|Бекітуді алу|ដកការខ្ទាស់
+studyDeleteNote|Xóa ghi chú|메모 삭제|Delete note|Удалить заметку|Тэмдэглэл устгах|Eslatmani o‘chirish|Жазбаны жою|លុបកំណត់ចំណាំ
+studyDeleteNoteAsk|Xóa ghi chú «{n}»?|‘{n}’ 메모를 삭제할까요?|Delete the note “{n}”?|Удалить заметку «{n}»?|«{n}» тэмдэглэлийг устгах уу?|“{n}” eslatmasi o‘chirilsinmi?|«{n}» жазбасы жойылсын ба?|លុបកំណត់ចំណាំ «{n}» មែនទេ?
+e_studyNote|Nhập tiêu đề và nội dung ghi chú.|메모 제목과 내용을 입력하세요.|Enter a note title and text.|Введите заголовок и текст заметки.|Тэмдэглэлийн гарчиг, агуулгыг оруулна уу.|Eslatma sarlavhasi va matnini kiriting.|Жазбаның атауы мен мәтінін енгізіңіз.|បញ្ចូលចំណងជើង និងខ្លឹមសារកំណត់ចំណាំ។
+e_studyStorage|Trình duyệt chưa đọc hoặc lưu được dữ liệu học cá nhân.|브라우저에서 개인 학습 데이터를 읽거나 저장할 수 없습니다.|The browser could not read or save study data.|Браузер не смог прочитать или сохранить учебные данные.|Хөтөч хичээлийн өгөгдлийг унших эсвэл хадгалж чадсангүй.|Brauzer o‘qish ma’lumotlarini o‘qiy yoki saqlay olmadi.|Браузер оқу деректерін оқи немесе сақтай алмады.|កម្មវិធីរុករកមិនអាចអាន ឬរក្សាទុកទិន្នន័យសិក្សាបានទេ។
+studyFocus|Đồng hồ tập trung|집중 타이머|Focus timer|Таймер концентрации|Төвлөрлийн таймер|Diqqat taymeri|Зейін таймері|កម្មវិធីកំណត់ម៉ោងផ្ដោត
+studyFocusRound|Tập trung|집중|Focus|Концентрация|Төвлөрөх|Diqqat|Зейін|ផ្ដោត
+studyBreakRound|Nghỉ|휴식|Break|Перерыв|Завсарлага|Tanaffus|Үзіліс|សម្រាក
+studyStartTimer|Bắt đầu|시작|Start|Начать|Эхлэх|Boshlash|Бастау|ចាប់ផ្តើម
+studyPause|Tạm dừng|일시 정지|Pause|Пауза|Түр зогсоох|To‘xtatib turish|Кідірту|ផ្អាក
+studyReset|Đặt lại|초기화|Reset|Сбросить|Дахин тохируулах|Qayta sozlash|Қалпына келтіру|កំណត់ឡើងវិញ
+studyMinutes|{n} phút|{n}분|{n} min|{n} мин|{n} мин|{n} daqiqa|{n} мин|{n} នាទី
+studyDuration|Thời lượng tập trung|집중 시간|Focus duration|Время концентрации|Төвлөрөх хугацаа|Diqqat davomiyligi|Зейін ұзақтығы|រយៈពេលផ្ដោត
+studyRemaining|Thời gian còn lại|남은 시간|Time remaining|Оставшееся время|Үлдсэн хугацаа|Qolgan vaqt|Қалған уақыт|ពេលវេលានៅសល់
+studyRoundDone|Đã hết thời gian.|설정한 시간이 끝났습니다.|Time is up.|Время истекло.|Хугацаа дууссан.|Vaqt tugadi.|Уақыт аяқталды.|ពេលវេលាបានបញ្ចប់។
+studyAllNotes|Tất cả ghi chú|전체 메모|All notes|Все заметки|Бүх тэмдэглэл|Barcha eslatmalar|Барлық жазбалар|កំណត់ចំណាំទាំងអស់
+studyPersonalNote|Ghi chú cá nhân|개인 메모|Personal note|Личная заметка|Хувийн тэмдэглэл|Shaxsiy eslatma|Жеке жазба|កំណត់ចំណាំផ្ទាល់ខ្លួន
+practiceTitle|Ôn tập|복습|Practice|Повторение|Давтлага|Takrorlash|Қайталау|រំលឹកមេរៀន
+practiceLocal|Bộ thẻ và tiến độ lưu trong trình duyệt này.|카드 묶음과 진행 상황은 이 브라우저에 저장됩니다.|Decks and progress are saved in this browser.|Наборы и прогресс хранятся в этом браузере.|Картын багц, явц энэ хөтөчид хадгалагдана.|Kartalar to‘plami va natijalar shu brauzerda saqlanadi.|Карталар мен үлгерім осы браузерде сақталады.|កាត និងវឌ្ឍនភាពត្រូវបានរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។
+practiceSample|Từ vựng Hàn–Việt|한·베 어휘|Korean–Vietnamese vocabulary|Корейско-вьетнамская лексика|Солонгос–Вьетнам үгийн сан|Koreyscha–vetnamcha lug‘at|Корейше–вьетнамша сөздік|វាក្យសព្ទកូរ៉េ–វៀតណាម
+practiceAddSample|Thêm bộ mẫu Hàn–Việt|한·베 예시 카드 추가|Add Korean–Vietnamese sample|Добавить корейско-вьетнамский образец|Солонгос–Вьетнам жишээ нэмэх|Koreyscha–vetnamcha namunani qo‘shish|Корейше–вьетнамша үлгіні қосу|បន្ថែមកាតគំរូកូរ៉េ–វៀតណាម
+practiceNewDeck|Tạo bộ thẻ|카드 묶음 만들기|New deck|Новый набор|Картын багц үүсгэх|To‘plam yaratish|Топтама жасау|បង្កើតកាតមួយក្រុម
+practiceDeckName|Tên bộ thẻ|카드 묶음 이름|Deck name|Название набора|Багцын нэр|To‘plam nomi|Топтама атауы|ឈ្មោះក្រុមកាត
+practiceEmpty|Tạo bộ thẻ để bắt đầu ôn tập.|카드 묶음을 만들어 복습을 시작하세요.|Create a deck to start practicing.|Создайте набор, чтобы начать повторение.|Давтахын тулд картын багц үүсгэнэ үү.|Takrorlash uchun to‘plam yarating.|Қайталауды бастау үшін топтама жасаңыз.|បង្កើតក្រុមកាតដើម្បីចាប់ផ្តើមរំលឹកមេរៀន។
+practiceAddCard|Thêm thẻ|카드 추가|Add card|Добавить карточку|Карт нэмэх|Karta qo‘shish|Карта қосу|បន្ថែមកាត
+practiceFront|Mặt trước|앞면|Front|Лицевая сторона|Нүүр тал|Old tomoni|Алдыңғы бет|ផ្នែកខាងមុខ
+practiceBack|Mặt sau|뒷면|Back|Обратная сторона|Ар тал|Orqa tomoni|Артқы бет|ផ្នែកខាងក្រោយ
+practiceFlip|Bấm để lật thẻ|눌러서 카드 뒤집기|Click to flip|Нажмите, чтобы перевернуть|Дарж эргүүлнэ үү|Kartani aylantirish uchun bosing|Аудару үшін басыңыз|ចុចដើម្បីបង្វិលកាត
+practiceReview|Luyện bằng thẻ|카드로 복습|Review cards|Повторить карточки|Картаар давтах|Kartalar bilan takrorlash|Картамен қайталау|រំលឹកដោយកាត
+practiceQuiz|Làm trắc nghiệm|객관식 풀기|Multiple-choice quiz|Тест с вариантами|Сонгох даалгавар|Variantli test|Нұсқалы тест|សំណួរជម្រើសច្រើន
+practicePosition|Câu {n}|문항 {n}|Question {n}|Вопрос {n}|Асуулт {n}|Savol {n}|Сұрақ {n}|សំណួរ {n}
+practiceAgain|Cần ôn lại|다시 복습|Review again|Повторить снова|Дахин давтах|Yana takrorlash|Қайта қайталау|រំលឹកម្ដងទៀត
+practiceKnown|Đã nhớ|기억함|Remembered|Запомнил|Санаж байна|Yod oldim|Есте сақтадым|បានចងចាំ
+practiceRemembered|Đã nhớ {n}|기억한 카드 {n}개|Remembered {n}|Запомнено {n}|Санасан {n}|Yod olindi: {n}|Есте сақталғаны: {n}|ចងចាំបាន {n}
+practiceFinished|Đã xong lượt ôn|이번 복습 완료|Round complete|Повторение завершено|Давтлага дууслаа|Takrorlash yakunlandi|Қайталау аяқталды|បញ្ចប់ការរំលឹកជុំនេះ
+practiceCorrect|Đúng. Đáp án là {n}.|정답입니다. 답은 {n}입니다.|Correct. The answer is {n}.|Верно. Ответ — {n}.|Зөв. Хариулт: {n}.|To‘g‘ri. Javob: {n}.|Дұрыс. Жауап: {n}.|ត្រូវ។ ចម្លើយគឺ {n}។
+practiceIncorrect|Đáp án đúng là {n}.|정답은 {n}입니다.|The correct answer is {n}.|Правильный ответ: {n}.|Зөв хариулт: {n}.|To‘g‘ri javob: {n}.|Дұрыс жауап: {n}.|ចម្លើយត្រឹមត្រូវគឺ {n}។
+practiceNext|Câu tiếp theo|다음 문항|Next question|Следующий вопрос|Дараагийн асуулт|Keyingi savol|Келесі сұрақ|សំណួរបន្ទាប់
+practiceNoCards|Thêm mặt trước và mặt sau cho thẻ đầu tiên.|첫 카드의 앞면과 뒷면을 추가하세요.|Add the front and back of your first card.|Добавьте обе стороны первой карточки.|Эхний картын нүүр, ар талыг нэмнэ үү.|Birinchi kartaning ikki tomonini qo‘shing.|Бірінші картаның екі бетін қосыңыз.|បន្ថែមផ្នែកខាងមុខ និងខាងក្រោយនៃកាតដំបូង។
+practiceQuizMinimum|Cần 3 đáp án khác nhau để tạo trắc nghiệm.|객관식에는 서로 다른 답이 3개 필요합니다.|A quiz requires 3 different answers.|Для теста нужны 3 разных ответа.|Сонгох даалгаварт ялгаатай 3 хариулт хэрэгтэй.|Test uchun 3 xil javob kerak.|Тестке 3 түрлі жауап керек.|សំណួរជម្រើសត្រូវការចម្លើយខុសគ្នា 3។
+practiceManage|Quản lý thẻ|카드 관리|Manage cards|Управление карточками|Карт удирдах|Kartalarni boshqarish|Карталарды басқару|គ្រប់គ្រងកាត
+practiceRemoveCard|Xóa thẻ|카드 삭제|Delete card|Удалить карточку|Карт устгах|Kartani o‘chirish|Картаны жою|លុបកាត
+practiceRemoveCardAsk|Xóa thẻ «{n}»?|‘{n}’ 카드를 삭제할까요?|Delete the card “{n}”?|Удалить карточку «{n}»?|«{n}» картыг устгах уу?|“{n}” kartasi o‘chirilsinmi?|«{n}» картасы жойылсын ба?|លុបកាត «{n}» មែនទេ?
+practiceDeleteDeck|Xóa bộ thẻ|카드 묶음 삭제|Delete deck|Удалить набор|Багц устгах|To‘plamni o‘chirish|Топтаманы жою|លុបក្រុមកាត
+practiceDeleteDeckAsk|Xóa bộ thẻ «{n}» cùng tiến độ?|‘{n}’ 카드 묶음과 진행 상황을 삭제할까요?|Delete “{n}” and its progress?|Удалить «{n}» и его прогресс?|«{n}» багц, явцыг устгах уу?|“{n}” to‘plami va natijalari o‘chirilsinmi?|«{n}» топтамасы мен үлгерімі жойылсын ба?|លុបក្រុមកាត «{n}» និងវឌ្ឍនភាពមែនទេ?
+e_practiceName|Nhập tên bộ thẻ.|카드 묶음 이름을 입력하세요.|Enter a deck name.|Введите название набора.|Багцын нэр оруулна уу.|To‘plam nomini kiriting.|Топтама атауын енгізіңіз.|បញ្ចូលឈ្មោះក្រុមកាត។
+e_practiceCard|Nhập nội dung cho cả hai mặt thẻ.|카드 앞면과 뒷면을 모두 입력하세요.|Enter both sides of the card.|Заполните обе стороны карточки.|Картын хоёр талыг бөглөнө үү.|Kartaning ikki tomonini kiriting.|Картаның екі бетін де енгізіңіз.|បញ្ចូលខ្លឹមសារផ្នែកទាំងពីរនៃកាត។
+e_practiceStorage|Trình duyệt chưa đọc hoặc lưu được bộ thẻ.|브라우저에서 카드 묶음을 읽거나 저장할 수 없습니다.|The browser could not read or save the deck.|Браузер не смог прочитать или сохранить набор.|Хөтөч багцыг унших, хадгалах боломжгүй байна.|Brauzer kartalar to‘plamini o‘qiy yoki saqlay olmadi.|Браузер топтаманы оқи немесе сақтай алмады.|កម្មវិធីរុករកមិនអាចអាន ឬរក្សាទុកក្រុមកាតបានទេ។
+newsTitle|Thông báo lớp|학급 공지|Class announcements|Объявления класса|Ангийн зарлал|Sinf e’lonlari|Сынып хабарландырулары|សេចក្ដីជូនដំណឹងថ្នាក់
+newsAdd|Đăng thông báo|공지 작성|Post announcement|Опубликовать объявление|Зарлал нийтлэх|E’lon joylash|Хабарландыру жариялау|បង្ហោះសេចក្ដីជូនដំណឹង
+newsEdit|Sửa thông báo|공지 수정|Edit announcement|Изменить объявление|Зарлал засах|E’lonni tahrirlash|Хабарландыруды өңдеу|កែសេចក្ដីជូនដំណឹង
+newsDelete|Xóa thông báo|공지 삭제|Delete announcement|Удалить объявление|Зарлал устгах|E’lonni o‘chirish|Хабарландыруды жою|លុបសេចក្ដីជូនដំណឹង
+newsDeleteAsk|Xóa thông báo «{n}»?|‘{n}’ 공지를 삭제할까요?|Delete “{n}”?|Удалить «{n}»?|«{n}» зарлалыг устгах уу?|“{n}” e‘loni o‘chirilsinmi?|«{n}» хабарландыруы жойылсын ба?|លុប «{n}» មែនទេ?
+newsHeadline|Tiêu đề|제목|Title|Заголовок|Гарчиг|Sarlavha|Тақырып|ចំណងជើង
+newsBody|Nội dung thông báo|공지 내용|Announcement text|Текст объявления|Зарлалын агуулга|E’lon matni|Хабарландыру мәтіні|ខ្លឹមសារសេចក្ដីជូនដំណឹង
+newsPin|Ghim đầu danh sách|목록 위에 고정|Pin to the top|Закрепить вверху|Жагсаалтын эхэнд тогтоох|Ro‘yxat tepasiga mahkamlash|Тізім басына бекіту|ខ្ទាស់នៅកំពូលបញ្ជី
+newsEmpty|Lớp chưa có thông báo.|아직 학급 공지가 없습니다.|This class has no announcements yet.|В классе пока нет объявлений.|Ангид зарлал алга.|Sinfda hali e’lon yo‘q.|Сыныпта әзірге хабарландыру жоқ.|ថ្នាក់មិនទាន់មានសេចក្ដីជូនដំណឹងទេ។
+e_newsInput|Nhập tiêu đề và nội dung thông báo.|공지 제목과 내용을 입력하세요.|Enter a title and announcement text.|Введите заголовок и текст объявления.|Зарлалын гарчиг, агуулгыг оруулна уу.|E’lon sarlavhasi va matnini kiriting.|Хабарландырудың тақырыбы мен мәтінін енгізіңіз.|បញ្ចូលចំណងជើង និងខ្លឹមសារសេចក្ដីជូនដំណឹង។
 `
 
 const codes = ['vi', 'ko', 'en', 'ru', 'mn', 'uz', 'kk', 'km']

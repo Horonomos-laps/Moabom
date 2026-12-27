@@ -2,8 +2,14 @@ import qrcode from './qrcode.js'
 import { FILE_LIMIT, prepareMedia } from './compress.js'
 import { canPickFolder, pickFolder, saveFolder } from './keep.js'
 import { LANG_NAMES, WORDS } from './words.js'
+import { activityToday, dashboardData, resumeToday, reviewToday, todayHeader, todayMetrics } from './today.js'
+import { openPlansFor, planToday, plannerStore, plannerView } from './planner.js'
+import { localizeDemo } from './demo-locale.js'
+import { nextLessonToday, scheduleView } from './schedule.js'
+import { studyView } from './study.js'
+import { practiceView } from './practice.js'
+import { classNewsPanel, newsOnToday } from './news.js'
 
-const CLASS_COLORS = ['kem', 'suong', 'hong', 'la', 'tim']
 const BOARD_THEMES = ['notebook', 'spring', 'hills', 'shore']
 const LEGACY_THEMES = { hong: 'spring', la: 'hills', suong: 'shore', dem: 'hills' }
 const themeFor = color => BOARD_THEMES.includes(color) ? color : LEGACY_THEMES[color] ?? 'notebook'
@@ -12,6 +18,12 @@ const classId = /^\/lop\/(\d+)$/.exec(location.pathname)?.[1]
 const slug = /^\/b\/([\w-]+)$/.exec(location.pathname)?.[1]
 const onSettingsPage = location.pathname === '/cai-dat'
 const onLibraryPage = location.pathname === '/thu-vien'
+const onPlannerPage = location.pathname === '/ke-hoach'
+const onCalendarPage = location.pathname === '/lich-hoc'
+const onSchedulePage = location.pathname === '/thoi-khoa-bieu'
+const onStudyPage = location.pathname === '/goc-hoc-tap'
+const onPracticePage = location.pathname === '/on-tap'
+const demoPage = document.documentElement.hasAttribute('data-demo')
 // Bộ nhớ trình duyệt có thể bị chặn. Khi đó chỉ không nhớ lựa chọn.
 const store = {
   get(key) { try { return localStorage.getItem(key) } catch { return null } },
@@ -41,15 +53,25 @@ function icon(d) {
   return svg
 }
 const HEART = 'M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.4C20.5 15.5 12 20.5 12 20.5z'
+const BOOKMARK = 'M6 4h12v16l-6-4-6 4z'
+const LINK = 'M10 13l4-4m-6 6-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m2 1 1-1a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0'
 const DOTS = 'M5 12h.01M12 12h.01M19 12h.01'
 const GLOBE = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c3 2.6 4 5.7 4 9s-1 6.4-4 9c-3-2.6-4-5.7-4-9s1-6.4 4-9z'
 const BOOK = 'M12 6v15M3 5c3.5-1.2 6.5-.8 9 1 2.5-1.8 5.5-2.2 9-1v14c-3.5-1.2-6.5-.8-9 1-2.5-1.8-5.5-2.2-9-1z'
 const GRID = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 const PEOPLE = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8'
 const ARROW = 'M5 12h14m-6-6 6 6-6 6'
+const SUN = 'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'
+const CHEVRON_LEFT = 'm15 6-6 6 6 6'
+const CHEVRON_RIGHT = 'm9 6 6 6-6 6'
+const CALENDAR = 'M4 6h16v15H4zM8 3v6m8-6v6M4 11h16'
+const LIST = 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'
+const CHECK = 'm5 12 5 5L20 7'
 const PLUS = 'M12 5v14M5 12h14'
 const SEARCH = 'M16 16l5 5m-3-10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z'
 const LOCK = 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'
+const EYE = 'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'
+const EYE_OFF = 'M3 3l18 18M10.6 6.1A12 12 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.4M6.2 6.2A18 18 0 0 0 2 12s3.5 6 10 6a11 11 0 0 0 5.1-1.2'
 const CHAT = 'M4 4h16v13H9l-5 4z'
 const SMILE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14c1.9 2.7 6.1 2.7 8 0M9 9h.01m6 0h.01'
 const SETTINGS = 'M4 7h16M4 17h16M8 4v6m8 4v6'
@@ -58,6 +80,13 @@ const FOLDER = 'M3 5h7l2 2h9v12H3z'
 const action = (label, work, kind = '', glyph) => el('button', {
   type: 'button', className: `btn ${kind}`, onclick: work
 }, glyph && icon(glyph), label)
+const lockedAction = (label, kind = '', message = 'e_featureRestricted') => el('button', {
+  type: 'button', className: ('btn ' + kind + ' locked-action').trim(), title: t(message),
+  onclick: () => toast(t(message))
+}, icon(LOCK), label)
+const roleAction = (allowed, label, work, kind = '', glyph) =>
+  allowed ? action(label, work, kind, glyph) : lockedAction(label, kind === 'main' ? '' : kind)
+
 // Nút bấm mở danh sách chọn. id giúp danh sách vẫn mở khi bảng tự vẽ lại.
 function menu(id, label, button, items, current, choose) {
   const box = el('details', { className: 'menu', id }, el('summary', { 'aria-label': label, title: label }, button),
@@ -99,7 +128,7 @@ async function call(method, path, body) {
   } catch { throw Error('e_net') }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw Object.assign(Error(data.error ?? 'e_server'), { status: res.status })
-  return data
+  return demoPage && method === 'GET' ? localizeDemo(data, ui) : data
 }
 const attempt = work => async (...args) => { try { await work(...args) } catch (err) { toast(t(err.message)) } }
 
@@ -157,6 +186,7 @@ for (const key of ['contrast', 'motion']) document.documentElement.dataset[key] 
 function chooseLanguage(code, again) {
   ui = code
   store.set('ui', code)
+  if (demoPage && slug && state) state = localizeDemo(state, code)
   again()
 }
 
@@ -217,49 +247,179 @@ function boardForm(board, done, inClass, preset = {}) {
 }
 
 const input = props => el('input', { className: 'field', required: true, ...props })
+let passwordFieldCount = 0
+
+function passwordField(label, name, { newPassword = false, help } = {}) {
+  const id = 'password-' + ++passwordFieldCount
+  const box = input({
+    id, name, type: 'password', autocomplete: newPassword ? 'new-password' : 'current-password', maxLength: 500,
+    'aria-describedby': help ? id + '-help' : undefined
+  })
+  const toggle = el('button', {
+    type: 'button', className: 'password-toggle', 'aria-controls': id,
+    'aria-label': t('showPassword'), title: t('showPassword'),
+    onclick: () => {
+      const show = box.type === 'password'
+      box.type = show ? 'text' : 'password'
+      const text = t(show ? 'hidePassword' : 'showPassword')
+      toggle.setAttribute('aria-label', text)
+      toggle.title = text
+      toggle.replaceChildren(icon(show ? EYE_OFF : EYE))
+    }
+  }, icon(EYE))
+  return el('div', { className: 'password-field' },
+    el('label', { htmlFor: id }, label),
+    el('div', { className: 'password-input' }, box, toggle),
+    help && el('small', { id: id + '-help' }, help))
+}
+
 const loginFields = () => [
   field(t('name'), input({ name: 'name', autocomplete: 'username', autocapitalize: 'none', maxLength: 40 })),
-  field(t('password'), input({ name: 'password', type: 'password', autocomplete: 'current-password' }))
+  passwordField(t('password'), 'password')
 ]
 const logIn = form => call('POST', '/login', { name: form.get('name'), password: form.get('password') })
 const passwordFields = () => [
-  field(t('oldPassword'), input({ name: 'password', type: 'password', autocomplete: 'current-password' })),
-  field(t('newPassword'), input({ name: 'next', type: 'password', autocomplete: 'new-password' }), t('newPasswordHelp'))
+  passwordField(t('oldPassword'), 'password'),
+  passwordField(t('newPassword'), 'next', { newPassword: true, help: t('newPasswordHelp') })
 ]
 
+function registerForm(again, showPending) {
+  const help = el('p', { className: 'registration-help' }, t('registerStudentHelp'))
+  const roles = selectField('role', [['hs', t('roleStudent')], ['gv', t('roleTeacher')]], 'hs', {
+    onchange: e => { help.textContent = t(e.target.value === 'gv' ? 'registerTeacherHelp' : 'registerStudentHelp') }
+  })
+  openForm(t('register'), [
+    field(t('accountType'), roles), help,
+    field(t('birthDate'), input({ name: 'birthDate', type: 'date', autocomplete: 'bday' }), t('birthDateHelp')),
+    field(t('name'), input({ name: 'name', autocomplete: 'username', autocapitalize: 'none', spellcheck: false, maxLength: 40 }), t('e_names')),
+    passwordField(t('newPassword'), 'password', { newPassword: true, help: t('newPasswordHelp') }),
+    passwordField(t('confirmPassword'), 'confirm', { newPassword: true })
+  ], t('register'), async data => {
+    const password = data.get('password')
+    if (password !== data.get('confirm')) throw Error('e_passwordMismatch')
+    const role = data.get('role')
+    const result = await call('POST', '/register', { role, name: data.get('name'), password, birthDate: data.get('birthDate') })
+    if (result.pending) { showPending(); return }
+    await again()
+    if (role === 'gv' && result.role === 'hs') setTimeout(() => toast(t('registeredAsStudent')))
+  })
+}
+
 /* Tài khoản học sinh, chỉ giáo viên mở được */
-function handout({ created, joined, taken }) {
+function handout({ created, ...results }) {
   const list = created.map(s => `${s.name}\t${s.password}`).join('\n')
   const area = el('textarea', { className: 'field tall', readOnly: true, value: list, 'aria-label': t('handout') })
-  const dialog = openDialog('edit', el('h2', {}, t('handout')), joined.length > 0 && el('p', {}, t('joined', joined.join(', '))),
-    taken.length > 0 && el('p', {}, t('taken', taken.join(', '))),
+  const dialog = openDialog('edit', el('h2', {}, t(created.length ? 'handout' : 'inviteStudents')),
+    Object.entries(results).filter(([, names]) => names.length).map(([key, names]) => el('p', {}, t('invite_' + key, names.join(', ')))),
     created.length > 0 && [el('p', {}, t('handoutHelp')), area], el('div', { className: 'row' },
       created.length > 0 && el('button', { className: 'btn main', onclick: async () => { try { await navigator.clipboard.writeText(list); toast(t('copiedList')) } catch { area.select() } } }, t('copyList')),
       el('button', { className: 'btn', onclick: () => dialog.close() }, t('close'))))
   // Mật khẩu chỉ hiện một lần, nên Esc không đóng hộp thoại này.
-  dialog.oncancel = e => e.preventDefault()
+  if (created.length) dialog.oncancel = e => e.preventDefault()
 }
 // Có lớp thì quản lý học sinh của lớp đó, không có thì xem mọi tài khoản.
-const students = cls => attempt(async () => {
-  const list = el('ul', { className: 'people' })
+const students = (cls, scoped) => attempt(async () => {
+  const list = el('ul', { className: 'people' }), pending = el('section', { hidden: true })
+  const editPermissions = s => openForm(t('studentPermissions'), ['post', 'comment', 'react'].map((key, index) =>
+    check(key, t(['write', 'comment', 'love'][index]), s.permissions[key])), t('save'), async form => {
+      await call('PUT', `/classes/${cls.id}/students/${encodeURIComponent(s.name)}/permissions`,
+        Object.fromEntries(['post', 'comment', 'react'].map(key => [key, form.has(key)])))
+      await load()
+    })
   async function load() {
-    const all = (await call('GET', '/students')).students, shown = cls ? all.filter(s => s.classes.some(c => c.id === cls.id)) : all
+    const { students: all, invitations = [] } = await call('GET', '/students' + (cls ? '?class=' + cls.id : ''))
+    const shown = cls ? all.filter(s => s.classes.some(c => c.id === cls.id)) : all
+    pending.hidden = !invitations.length
+    if (cls) pending.replaceChildren(el('h3', {}, t('pendingInvitations')), el('ul', { className: 'people' },
+      invitations.map(({ student }) => el('li', {}, student, action(t('cancelInvite'), attempt(async () => {
+        await call('DELETE', `/classes/${cls.id}/invites/${encodeURIComponent(student)}`)
+        await load()
+      }))))))
     list.replaceChildren(...shown.length ? shown.map(s => el('li', {}, el('span', {}, el('b', {}, s.name), ' · ', t('count', s.posts), !cls && ' · ' + (s.classes.map(c => c.name).join(', ') || t('noClassYet'))), el('div', { className: 'do' },
-      el('button', { onclick: () => ask(t('resetAsk', s.name), t('reset'), async () => handout(await call('POST', `/students/${encodeURIComponent(s.name)}/password`))) }, t('reset')),
+      s.permissions && action(t('studentPermissions'), () => editPermissions(s)),
+      !scoped && el('button', { onclick: () => ask(t('resetAsk', s.name), t('reset'), async () => handout(await call('POST', `/students/${encodeURIComponent(s.name)}/password`))) }, t('reset')),
       cls ? el('button', { onclick: () => ask(t('outClassAsk', s.name), t('outClass'), async () => { await call('DELETE', `/classes/${cls.id}/students/${encodeURIComponent(s.name)}`); await load() }) }, t('outClass'))
         : el('button', { onclick: () => ask(t('removeStudentAsk', s.name), t('removeStudent'), async () => { await call('DELETE', '/students/' + encodeURIComponent(s.name)); await load() }) }, t('removeStudent')))))
       : [el('li', {}, t('noStudents'))])
   }
   await load()
   const dialog = openDialog('edit', el('h2', {}, cls ? `${t('students')} · ${cls.name}` : t('allStudents')), el('div', { className: 'row' },
-    cls && el('button', { className: 'btn main', onclick: () => openForm(t('addStudents'), [field(t('name'), el('textarea', { className: 'field tall', name: 'names', autocapitalize: 'none', spellcheck: false }), t('addHelp'))],
-      t('makeAccounts'), async form => {
-        const result = await call('POST', `/classes/${cls.id}/students`, { names: form.get('names').split('\n') })
-        await load()
-        handout(result)
-      }) }, t('addStudents')),
-    el('button', { className: 'btn', onclick: () => dialog.close() }, t('close'))), list)
+    cls && !cls.archived && action(t('inviteStudents'), () => inviteForm(cls, load, false), 'main'),
+    cls && !cls.archived && !scoped && action(t('provisionStudents'), () => inviteForm(cls, load, true)),
+    cls && el('a', { className: 'btn', href: `/api/classes/${cls.id}/roster.csv` }, t('downloadRoster')),
+    el('button', { className: 'btn', onclick: () => dialog.close() }, t('close'))), list, pending)
 })
+
+function inviteForm(cls, load, provision) {
+  const label = t(provision ? 'provisionStudents' : 'inviteStudents')
+  openForm(label, [
+    field(t('name'), el('textarea', { className: 'field tall', name: 'names', required: true, autocapitalize: 'none', spellcheck: false }), t('addHelp')),
+    provision && field(t('schoolLevel'), selectField('schoolLevel', ['primary', 'middle', 'high'].map(level => [level, t('schoolLevel_' + level)]), 'primary')),
+    provision && check('guardianConsent', t('guardianConsent'), false)
+  ], label, async form => {
+    if (provision && !form.has('guardianConsent')) throw Error('e_guardianConsent')
+    const result = await call('POST', `/classes/${cls.id}/students`, {
+      names: form.get('names').split('\n'), guardianConsent: form.has('guardianConsent'), schoolLevel: form.get('schoolLevel')
+    })
+    await load()
+    handout(result)
+  })
+}
+
+const approveTeachers = attempt(async () => {
+  const list = el('ul', { className: 'people' })
+  async function load() {
+    const { teachers } = await call('GET', '/teacher-approvals')
+    list.replaceChildren(...teachers.length ? teachers.map(({ name }) => el('li', {}, name,
+      action(t('approveTeacher'), () => openForm(t('approveTeacher'), [
+        el('p', {}, name), check('verified', t('verifyTeacher'), false)
+      ], t('approveTeacher'), async form => {
+        if (!form.has('verified')) throw Error('e_teacherVerification')
+        await call('POST', '/teacher-approvals/' + encodeURIComponent(name), { verified: true })
+        await load()
+      })))) : [el('li', {}, t('noTeacherRequests'))])
+  }
+  await load()
+  const dialog = openDialog('edit', el('h2', {}, t('teacherApprovals')), list,
+    action(t('close'), () => dialog.close()))
+})
+
+const classInstructors = cls => attempt(async () => {
+  const path = '/classes/' + cls.id + '/instructors', list = el('ul', { className: 'people' })
+  async function load() {
+    const { instructors, manage } = await call('GET', path)
+    list.replaceChildren(...instructors.map(({ name, owner, active }) => el('li', {},
+      el('span', {}, name, owner && ' · ' + t('classOwner'), !active && ' · ' + t('teacherPendingShort')),
+      manage && !owner && action(t('removeInstructor'), () => ask(t('removeInstructorAsk', name), t('removeInstructor'), async () => {
+        await call('DELETE', path + '/' + encodeURIComponent(name))
+        await load()
+      })))))
+    return manage
+  }
+  const manage = await load()
+  const dialog = openDialog('edit', el('h2', {}, t('instructors')), list, el('div', { className: 'row' },
+    manage && action(t('addInstructor'), () => openForm(t('addInstructor'), [
+      field(t('name'), input({ name: 'name', maxLength: 40, autocapitalize: 'none', spellcheck: false }))
+    ], t('addInstructor'), async form => {
+      await call('POST', path, { name: form.get('name') })
+      await load()
+    }), 'main'),
+    action(t('close'), () => dialog.close())))
+})
+
+function classInvitationList(invitations) {
+  if (!invitations?.length) return null
+  return el('section', { className: 'class-activity class-invitations', id: 'loi-moi' }, el('h2', {}, t('classInvitations')),
+    el('ul', { className: 'people' }, invitations.map(({ id, className, inviter }) => {
+      const respond = decision => attempt(async () => {
+        await call('POST', '/class-invites/' + id + '/' + decision)
+        await home()
+      })
+      return el('li', {}, el('span', {}, el('b', {}, className), ' · ', t('invitedBy', inviter)),
+        el('div', { className: 'row' }, action(t('acceptInvite'), respond('accept'), 'main'),
+          action(t('declineInvite'), respond('decline'))))
+    })))
+}
 
 function classForm(cls, done) {
   openForm(t(cls ? 'editClass' : 'newClass'), [
@@ -278,6 +438,7 @@ function loginPage(again) {
   document.documentElement.lang = ui
   document.title = t('appName')
   const error = el('p', { className: 'error', hidden: true, role: 'alert' })
+  const pending = el('p', { className: 'note', hidden: true, role: 'status' })
   const examples = el('div', { className: 'demo-links', hidden: true })
   call('GET', '/demo').then(({ board }) => {
     if (!examples.isConnected) return
@@ -297,7 +458,13 @@ function loginPage(again) {
         again()
       } catch (err) { error.textContent = t(err.message); error.hidden = false }
     }
-  }, el('h1', {}, t('login')), el('p', {}, t('loginSchool')), error, loginFields(), el('button', { className: 'btn main' }, t('go')), el('p', {}, t('student'))), examples)))
+  }, el('h1', {}, t('login')), el('p', {}, t('loginSchool')), error, loginFields(), el('button', { className: 'btn main' }, t('go')),
+    action(t('register'), () => registerForm(again, () => {
+      error.hidden = true
+      pending.textContent = t('e_teacherPending')
+      pending.hidden = false
+    })), pending,
+    el('p', {}, t('student'))), examples)))
 }
 // Lỗi khi mở trang: chưa đăng nhập thì mời đăng nhập, còn lại thì báo và cho đường về.
 function failed(err, again) {
@@ -322,16 +489,29 @@ function siteBar(user, again) {
 
 function workspace(user, activeClass, again, heading, ...content) {
   const teacher = user.role === 'gv'
-  const sidebar = el('nav', { className: 'sidebar', 'aria-label': t('classroom') },
-    el('p', { className: 'school-label' }, t('school')),
-    el('a', { href: '/', className: 'nav-link', 'aria-current': activeClass || onSettingsPage || onLibraryPage ? undefined : 'page' }, icon(GRID), t('overview')),
+  const navigation = el('div', { className: 'sidebar-group' },
+    el('a', { href: '/', className: 'nav-link', 'aria-current': location.pathname === '/' ? 'page' : undefined }, icon(SUN), t('today')),
+    el('a', { href: '/#danh-sach', className: 'nav-link' }, icon(GRID), t('todayClasses')),
+    el('a', { href: '/ke-hoach', className: 'nav-link', 'aria-current': onPlannerPage ? 'page' : undefined }, icon(LIST), t('planTasks')),
+    el('a', { href: '/lich-hoc', className: 'nav-link', 'aria-current': onCalendarPage ? 'page' : onSchedulePage ? 'location' : undefined }, icon(CALENDAR), t('planCalendar')),
+    el('a', { href: '/goc-hoc-tap', className: 'nav-link', 'aria-current': onStudyPage ? 'page' : onPracticePage ? 'location' : undefined }, icon(BOOK), t('studyTools')),
     el('a', { href: '/thu-vien', className: 'nav-link', 'aria-current': onLibraryPage ? 'page' : undefined }, icon(FOLDER), t('library')),
-    activeClass && el('a', { href: '/lop/' + activeClass.id, className: 'nav-link', 'aria-current': 'page' }, icon(BOOK), activeClass.name),
-    teacher && el('button', { className: 'nav-link', type: 'button', onclick: students(activeClass) }, icon(PEOPLE), t(activeClass ? 'students' : 'allStudents')),
-    el('a', { href: '/cai-dat', className: 'nav-link', 'aria-current': onSettingsPage ? 'page' : undefined }, icon(SETTINGS), t('settings')),
+    activeClass && el('a', { href: '/lop/' + activeClass.id, className: 'nav-link', 'aria-current': 'page' }, icon(BOOK), activeClass.name))
+  const sidebar = el('nav', { className: 'sidebar', 'aria-label': t('classroom') },
+    el('p', { className: 'school-label' }, t('school')), navigation,
+    el('div', { className: 'sidebar-group sidebar-secondary' },
+      roleAction(teacher && (activeClass ? activeClass.manage : !user.scoped),
+        t(activeClass ? 'students' : 'allStudents'), students(activeClass, user.scoped), 'nav-link', PEOPLE),
+      teacher && !user.scoped && action(t('teacherApprovals'), approveTeachers, 'nav-link', PEOPLE),
+      el('a', { href: '/cai-dat', className: 'nav-link', 'aria-current': onSettingsPage ? 'page' : undefined }, icon(SETTINGS), t('settings'))),
     el('p', { className: 'sidebar-account' }, t('account', user.displayName || user.name)))
-  app.replaceChildren(siteBar(user, again), el('div', { className: 'workspace' }, sidebar,
-    el('main', { className: 'home' }, heading, content)))
+  const skip = el('a', { className: 'skip-link', href: '#noi-dung', onclick: event => {
+    event.preventDefault()
+    document.getElementById('noi-dung').focus()
+  } }, t('skipToContent'))
+  app.replaceChildren(skip,
+    siteBar(user, again), el('div', { className: 'workspace', 'data-school-level': user.schoolLevel }, sidebar,
+      el('main', { className: 'home', id: 'noi-dung', tabIndex: -1 }, heading, content)))
 }
 
 function tile({ href, title, meta, badge, color, glyph, controls }) {
@@ -357,26 +537,67 @@ function tileList(title, items, searchLabel, emptyMessage, actionButton) {
 async function home() {
   let data
   try { data = await call('GET', '/home') } catch (err) { return failed(err, home) }
+  const [library, notices] = await Promise.allSettled([call('GET', '/library'), call('GET', '/account/notices')])
+  const dashboard = dashboardData({ classes: data.classes, boards: library.value?.boards ?? [], entries: notices.value?.entries ?? [] })
+  const context = { el, icon, t, ui, themeFor, glyphs: {
+    arrow: ARROW, board: BOOK, calendar: CALENDAR, review: GRID, notice: BELL, left: CHEVRON_LEFT, right: CHEVRON_RIGHT
+  } }
   document.documentElement.lang = ui
-  document.title = t('appName')
+  document.title = t('today') + ' · ' + t('appName')
   const teacher = data.user.role === 'gv'
   const cards = data.classes.map((c, i) => tile({
-    href: '/lop/' + c.id, title: c.name, glyph: PEOPLE, color: c.archived ? 'old' : CLASS_COLORS[(i + 4) % CLASS_COLORS.length],
+    href: '/lop/' + c.id, title: c.name, glyph: PEOPLE, color: c.archived ? 'old' : BOARD_THEMES[i % BOARD_THEMES.length],
     meta: [t('boardCount', c.boards), teacher && t('studentCount', c.students)].filter(Boolean).join(' · '),
     badge: c.archived ? el('span', { className: 'tag' }, t('archived')) : waitingTag(c.waiting)
   }))
-  const hero = el('header', { className: 'welcome' }, el('div', { className: 'welcome-copy' },
-    el('p', { className: 'eyebrow' }, t('schoolWorkspace')), el('h1', {}, t('heroTitle')), el('p', {}, t('heroText')),
-    data.classes.length > 0 && el('a', { className: 'btn main', href: '#danh-sach' }, t('browseClasses'), icon(ARROW))))
-  workspace(data.user, null, home, hero, tileList(t(teacher ? 'home' : 'myClasses'), cards, t('searchClasses'),
-    t(teacher ? 'noClasses' : 'noClasses2'),
-    teacher && action(t('newClass'), () => classForm(null, c => { location.href = '/lop/' + c.id }), 'main', PLUS)))
+  const classCount = data.classes.filter(cls => !cls.archived).length
+  const waiting = dashboard.waiting.reduce((sum, cls) => sum + cls.waiting, 0)
+  const openTasks = openPlansFor(data.user.name)
+  const metrics = [{ href: '#danh-sach', label: t('todayClasses'), count: classCount, glyph: GRID, tone: 'plum' }]
+  if (openTasks) metrics.push({ href: '/ke-hoach', label: t('planTasks'), count: openTasks.length, glyph: LIST, tone: 'mint' })
+  if (teacher) metrics.push({ href: waiting ? '#can-duyet' : '#danh-sach', label: t('todayReview'), count: waiting, glyph: CHECK, tone: 'amber' })
+  else if (data.invitations?.length) metrics.push({ href: '#loi-moi', label: t('classInvitations'), count: data.invitations.length, glyph: PEOPLE, tone: 'amber' })
+  else if (notices.status === 'fulfilled') metrics.push({ href: '/cai-dat#notices', label: t('notifications'),
+    count: dashboard.entries.filter(entry => !entry.read).length, glyph: BELL, tone: 'blue' })
+  const heading = todayHeader(context)
+  const spotlight = el('div', { className: 'today-spotlight' }, nextLessonToday(context, data.lessons ?? []), todayMetrics(context, metrics))
+  const feed = el('div', { className: 'today-grid' },
+    el('div', { className: 'today-stack' }, reviewToday(context, dashboard.waiting),
+      planToday(context, openTasks),
+      resumeToday(context, { boards: dashboard.recent, failed: library.status === 'rejected', retry: home })),
+    el('div', { className: 'today-stack' }, newsOnToday(context, data.news ?? []),
+      activityToday(context, { entries: dashboard.entries, activeDates: dashboard.activeDates, failed: notices.status === 'rejected', retry: home })))
+  workspace(data.user, null, home, heading, classInvitationList(data.invitations), spotlight, feed,
+    tileList(t('todayClasses'), cards, t('searchClasses'), t(teacher ? 'noClasses' : 'noClasses2'),
+      roleAction(teacher, t('newClass'), () => classForm(null, c => { location.href = '/lop/' + c.id }), 'main', PLUS)))
+  if (location.hash === '#danh-sach') document.getElementById('danh-sach')?.scrollIntoView()
+}
+
+async function learningPage() {
+  let data
+  try { data = await call('GET', '/home') } catch (err) { return failed(err, learningPage) }
+  const key = onPracticePage ? 'practiceTitle' : onStudyPage ? 'studyTools' : onSchedulePage ? 'studySchedule' : onCalendarPage ? 'planCalendar' : 'planTasks'
+  const title = t(key)
+  document.documentElement.lang = ui
+  document.title = title + ' · ' + t('appName')
+  const heading = el('header', { className: 'plan-heading' }, el('h1', {}, title),
+    el('p', {}, t(onPracticePage ? 'practiceLocal' : onStudyPage ? 'studyLocal' : onSchedulePage ? 'studyWeekly' : 'planLocal')),
+    onCalendarPage && el('a', { className: 'today-panel-link', href: '/thoi-khoa-bieu' }, t('studySchedule')),
+    onStudyPage && el('a', { className: 'btn main', href: '/on-tap' }, t('practiceTitle'), icon(ARROW)))
+  const context = { el, t, ui, icon, action, ask, call, form: openForm, field, selectField,
+    report: error => toast(t(error.message)), glyphs: { plus: PLUS, check: CHECK, left: CHEVRON_LEFT, right: CHEVRON_RIGHT } }
+  data.lessons ??= []
+  const page = onPracticePage ? practiceView(context, data.user.name) : onStudyPage ? studyView(context, data) : onSchedulePage ?
+    scheduleView(context, data, new URLSearchParams(location.search).get('lop')) :
+    plannerView(context, { plan: plannerStore(data.user.name), classes: data.classes.filter(cls => !cls.archived),
+      calendar: onCalendarPage, lessons: data.lessons })
+  workspace(data.user, null, learningPage, heading, page)
 }
 
 async function classPage() {
   let data
   try { data = await call('GET', '/classes/' + classId) } catch (err) { return failed(err, classPage) }
-  const teacher = data.user.role === 'gv', cls = data.class
+  const cls = data.class, teacher = cls.manage
   document.documentElement.lang = ui
   document.title = cls.name
   const cards = data.boards.map(b => tile({
@@ -385,9 +606,17 @@ async function classPage() {
   }))
   const heading = el('header', { className: 'class-heading' }, el('div', {}, el('p', { className: 'eyebrow' }, t('classroom')),
     el('h1', {}, cls.name), el('p', { className: 'heading-meta' }, t('boardCount', data.boards.length), ' · ', t(cls.archived ? 'archived' : 'activeClass'))),
-    teacher && action(t('editClass'), () => classForm(cls, classPage)))
-  workspace(data.user, cls, classPage, heading, tileList(t('boards'), cards, t('searchBoards'), t(teacher ? 'noBoards' : 'noBoards2'),
-    teacher && !cls.archived && action(t('newBoard'), () => boardForm(null, b => { location.href = '/b/' + b.slug }, cls.id), 'main', PLUS)))
+    el('div', { className: 'row' }, !cls.archived && el('a', { className: 'btn', href: '/thoi-khoa-bieu?lop=' + cls.id }, t('studySchedule')),
+      roleAction(teacher, t('instructors'), classInstructors(cls)),
+      roleAction(cls.manageInstructors, t('editClass'), () => classForm(cls, classPage))))
+  const activity = teacher ? el('section', { className: 'class-activity' }, el('h2', {}, t('classActivity')),
+    el('dl', { className: 'class-metrics' }, Object.entries(data.activity).map(([key, value]) =>
+      el('div', { 'data-metric': key }, el('dt', {}, t('classMetric_' + key)), el('dd', {}, value)))))
+    : el('div', { className: 'row class-activity' }, lockedAction(t('classActivity')), lockedAction(t('downloadRoster')))
+  const news = classNewsPanel({ el, ui, t, action, ask, form: openForm, field, check, call, refresh: classPage, glyphs: { plus: PLUS } }, data)
+  workspace(data.user, cls, classPage, heading, news, activity, tileList(t('boards'), cards, t('searchBoards'), t(teacher ? 'noBoards' : 'noBoards2'),
+    roleAction(teacher && !cls.archived, t('newBoard'), () => boardForm(null, b => { location.href = '/b/' + b.slug }, cls.id), 'main', PLUS)))
+  if (/^#tin-\d+$/.test(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 
 const selectField = (name, items, selected, props = {}) => el('select', { className: 'field', name, ...props },
@@ -395,7 +624,8 @@ const selectField = (name, items, selected, props = {}) => el('select', { classN
 
 function sectionNav(label, items, active) {
   return el('nav', { className: 'section-nav', 'aria-label': label },
-    items.map(([key, name]) => el('a', { href: '#' + key, 'aria-current': key === active ? 'page' : undefined }, name)))
+    items.map(([key, name, locked]) => locked ? lockedAction(name) :
+      el('a', { href: '#' + key, 'aria-current': key === active ? 'page' : undefined }, name)))
 }
 
 function settingsForm(title, fields, save, label = t('save')) {
@@ -416,7 +646,8 @@ function profilePanel({ profile, user }) {
     field(t('avatar'), selectField('avatar', avatars, profile.avatar)),
     field(t('aboutMe'), el('textarea', { className: 'field', name: 'bio', value: profile.bio, maxLength: 240 })),
     el('dl', { className: 'account-details' }, el('dt', {}, t('name')), el('dd', {}, user.name),
-      el('dt', {}, t('accountType')), el('dd', {}, t(user.role === 'gv' ? 'roleTeacher' : 'roleStudent')))
+      el('dt', {}, t('accountType')), el('dd', {}, t(user.role === 'gv' ? 'roleTeacher' : 'roleStudent')),
+      user.schoolLevel && [el('dt', {}, t('schoolLevel')), el('dd', {}, t('schoolLevel_' + user.schoolLevel))])
   ], async data => {
     await call('PUT', '/account/profile', Object.fromEntries(data))
     await settingsPage()
@@ -549,10 +780,11 @@ async function libraryPage() {
   let data
   try { data = await call('GET', '/library') } catch (err) { return failed(err, libraryPage) }
   const teacher = data.user.role === 'gv'
-  const groups = ['recent', ...(teacher ? ['created'] : []), 'shared', 'favorites', ...(teacher ? ['trash', 'templates'] : [])]
-  const navigation = [...groups.map(key => [key, t(key)]), ...data.folders.map(folder => ['folder-' + folder.id, folder.name])]
+  const groups = ['recent', 'created', 'shared', 'favorites', 'trash', 'templates']
+  const navigation = [...groups.map(key => [key, t(key), !teacher && ['created', 'trash', 'templates'].includes(key)]),
+    ...data.folders.map(folder => ['folder-' + folder.id, folder.name])]
   const selected = location.hash.slice(1)
-  const [group, title] = navigation.find(([key]) => key === selected) ?? navigation[0]
+  const [group, title] = navigation.find(([key, , locked]) => key === selected && !locked) ?? navigation[0]
   const pick = { recent: b => b.seen, created: b => b.mine, shared: b => !b.mine, favorites: b => b.favorite }
   const active = data.boards.filter(b => group === 'trash' ? b.trashed : !b.trashed && (pick[group]?.(b) ?? group === 'folder-' + b.folder))
   if (group === 'trash') active.sort((a, b) => b.trashed - a.trashed)
@@ -561,7 +793,7 @@ async function libraryPage() {
   document.title = t('library') + ' · ' + t('appName')
   const heading = el('header', { className: 'class-heading personal-heading' }, el('div', {},
     el('p', { className: 'eyebrow' }, t('school')), el('h1', {}, t('library'))),
-    teacher && action(t('newBoard'), attempt(() => createFromLibrary()), 'main', PLUS))
+    roleAction(teacher, t('newBoard'), attempt(() => createFromLibrary()), 'main', PLUS))
   const folder = action(t('newFolder'), () => openForm(t('newFolder'), [
     field(t('folderName'), input({ name: 'name', maxLength: 60 }))
   ], t('save'), async form => {
@@ -575,7 +807,10 @@ async function libraryPage() {
 }
 
 /* Bảng */
-let state = null, filter = 'all'
+let state = null, filter = 'all', attachmentsOnly = false
+const POST_ORDERS = ['newest', 'oldest', 'popular']
+let postOrder = store.get('postOrder')
+if (!POST_ORDERS.includes(postOrder)) postOrder = 'newest'
 
 // Thu nhỏ và vẽ lại ảnh ngay trên máy học sinh: nhẹ hơn, và bỏ luôn vị trí GPS.
 async function shrink(file) {
@@ -779,8 +1014,9 @@ function commentBox(p) {
     }, field(t('comment'), body),
     field(t('pen'), el('input', { className: 'field', name: 'pen', dir: 'auto', maxLength: 40, autocomplete: 'off', value: store.get('pen:' + state.user.name) ?? '' }), t('penHelp')),
     el('div', { className: 'row' }, sendComment, emojiPicker(body)))
-  const canSay = !state.archive && (state.teacher || (state.board.open && state.board.comments && (state.member || !state.user)))
-  return { load, node: el('section', { className: 'comments' }, el('h3', {}, t('comments')), list, canSay && form) }
+  const canSay = !state.archive && (state.teacher ||
+    (state.board.open && state.board.comments && (state.member || !state.user) && state.permissions.comment))
+  return { load, node: el('section', { className: 'comments' }, el('h3', {}, t('comments')), list, canSay ? form : state.user && lockedAction(t('comment'))) }
 }
 /* Dịch tự động: máy chủ dịch nếu có khóa Google, không thì nhờ trình duyệt dịch ngay trên máy. */
 let target = store.get('dich') // null: chưa chọn, '': không dịch
@@ -865,12 +1101,37 @@ const translateMenu = () => menu('dich', t('translate'), goal() ? `${t('translat
     drawBoard()
   })
 
+const postHash = post => '#bai-' + post.id + '-' + post.created
+
+function openLinkedPost() {
+  if (!/^#bai-\d+-\d+$/.test(location.hash)) return
+  const post = state.posts.find(p => p.approved && postHash(p) === location.hash)
+  if (!post) return toast(t('e_missing'))
+  document.querySelector('dialog.read[open]')?.close()
+  readPost(post)
+}
+
+async function copyPostLink(post) {
+  const url = new URL(location.pathname + postHash(post), location.origin).href
+  try {
+    await navigator.clipboard.writeText(url)
+    toast(t('copied'))
+  } catch {
+    const field = el('input', { className: 'field', readOnly: true, value: url, 'aria-label': t('copyPostLink') })
+    const dialog = openDialog('edit', el('h2', {}, t('copyPostLink')), field,
+      el('div', { className: 'row' }, action(t('close'), () => dialog.close())))
+    field.select()
+  }
+}
+
 function readPost(raw) {
   const p = view(raw)
   const talk = p.approved && (state.board.comments || p.comments > 0) ? commentBox(p) : null
   const dialog = openDialog('read p' + p.paper, p.image && el('img', { src: p.image.src, alt: '', width: p.image.width, height: p.image.height }),
     el('h2', { lang: p.lang, dir: 'auto' }, p.title || t('noTitle')), p.body && el('p', { className: 'text', lang: p.lang, dir: 'auto' }, p.body), translatedLine(raw), linkLine(p), player(p.media),
-    el('p', {}, `${p.pen} · ${LANG_NAMES[raw.lang]}`), feedbackNote(p.feedback), talk?.node, el('div', {}, el('button', { className: 'btn', onclick: () => dialog.close() }, t('close'))))
+    el('p', {}, `${p.pen} · ${LANG_NAMES[raw.lang]}`), feedbackNote(p.feedback), talk?.node, el('div', { className: 'row' },
+      p.approved && action(t('copyPostLink'), () => copyPostLink(p), '', LINK),
+      action(t('close'), () => dialog.close())))
   // Mở từ đầu bài, không nhảy xuống ô bình luận.
   dialog.tabIndex = -1
   dialog.focus()
@@ -906,12 +1167,22 @@ function card(raw) {
       text && el('button', { className: 'more', hidden: true, onclick: () => readPost(raw) }, t('more')), translatedLine(raw), linkLine(p), player(p.media),
       feedbackNote(p.feedback)),
     p.approved && el('div', { className: 'engagement' },
-      el(state.archive ? 'span' : 'button', { className: 'heart', 'aria-pressed': String(p.loved), 'aria-label': `${t('love')} (${p.hearts})`, onclick: !state.archive && (() => withUser(act('/heart'))) }, icon(HEART), p.hearts),
-      (state.board.comments || p.comments > 0) && el('button', { className: 'reaction', 'aria-label': `${t('comments')} (${p.comments})`, onclick: () => readPost(raw) }, icon(CHAT), p.comments)),
+      state.user && !state.archive && (!state.member || !state.permissions.react)
+        ? lockedAction(t('love'), 'reaction')
+        : el(state.archive ? 'span' : 'button', { className: 'heart', 'aria-pressed': String(p.loved), 'aria-label': `${t('love')} (${p.hearts})`, onclick: !state.archive && (() => withUser(act('/heart'))) }, icon(HEART), p.hearts),
+      !(state.board.comments || p.comments > 0) && state.user && lockedAction(t('comment'), 'reaction'),
+      (state.board.comments || p.comments > 0) && el('button', { className: 'reaction', 'aria-label': `${t('comments')} (${p.comments})`, onclick: () => readPost(raw) }, icon(CHAT), p.comments),
+      state.user && !state.archive && el('button', { type: 'button', className: 'reaction bookmark-post',
+        'aria-pressed': String(p.saved), 'aria-label': t('savePost'), title: t(p.saved ? 'unsavePost' : 'savePost'),
+        onclick: attempt(async () => { await call('PUT', `/posts/${p.id}/saved`, { saved: !p.saved }); await refresh() })
+      }, icon(BOOKMARK)),
+      el('button', { type: 'button', className: 'reaction', 'aria-label': t('copyPostLink'), title: t('copyPostLink'),
+        onclick: () => copyPostLink(p)
+      }, icon(LINK))),
     p.edit && el('div', { className: 'do' },
       state.teacher && !p.approved && !p.feedback && el('button', { className: 'ok', onclick: act('/approve') }, t('approve')),
       state.teacher && p.canReturn && el('button', { onclick: () => returnPost(raw) }, t('returnPost')),
-      p.edit && el('button', { onclick: () => postForm(raw) }, t('edit')),
+      p.edit && roleAction(state.teacher || state.permissions.post, t('edit'), () => postForm(raw)),
       state.teacher && p.approved && el('button', { onclick: act('/pin') }, t(p.pinned ? 'unpin' : 'pin')),
       p.edit && el('button', { onclick: () => ask(t('removeAsk'), t('remove'), async () => { await call('DELETE', '/posts/' + p.id); await refresh() }) }, t('remove'))))
   return node
@@ -1040,12 +1311,12 @@ function boardHeading(board, user, teacher, shown, canPost) {
       await call('PUT', '/library/boards/' + slug, { favorite: !state.favorite })
       await refresh()
     }), '', HEART),
-    teacher && !state.archive && action(t('settings'), () => boardForm(board, refresh)),
-    state.archiveManager && action(t('boardArchive'), archiveDialog),
+    user && roleAction(teacher && !state.archive, t('settings'), () => boardForm(board, refresh)),
+    user && roleAction(state.archiveManager, t('boardArchive'), archiveDialog),
     menu('them', t('more2'), icon(DOTS), [['show', t('show')], ['print', t('print')], ...teacher ? [['copy', t('copyBoard')]] : []], null,
       key => ({ show: () => slideshow(shown.filter(p => p.approved)), print: printBoard, copy: copyBoard })[key]()),
     !user && action(t('login'), () => withUser(() => {})),
-    canPost && action(t('write'), () => startPost(0), 'main', PLUS))
+    (canPost || user) && roleAction(canPost, t('write'), () => startPost(0), 'main', PLUS))
   const trail = el('nav', { className: 'trail', 'aria-label': t('classroom') },
     el('a', { href: '/' }, t('home')), state.class && ['/', el('a', { href: '/lop/' + state.class.id }, state.class.name)])
   return el('header', { className: 'board-heading' }, trail,
@@ -1081,13 +1352,26 @@ function boardToolbar(posts, codes, waiting, pick) {
     el('div', { className: 'row board-views' },
       tab('all', t('all')),
       state.user && tab('mine', t('myPosts')),
-      state.teacher && waiting > 0 && tab('waiting', t('onlyWaiting') + ' (' + waiting + ')')),
+      state.user && !state.archive && tab('saved', t('savedPosts')),
+      state.teacher && waiting > 0 && tab('waiting', t('onlyWaiting') + ' (' + waiting + ')'),
+      state.user && !state.teacher && lockedAction(t('onlyWaiting'))),
     el('div', { className: 'row board-tools' },
-      state.teacher && !state.archive && action(t('changeBoardBackground'), chooseBoardTheme),
+      state.user && roleAction(state.teacher && !state.archive, t('changeBoardBackground'), chooseBoardTheme),
       posts.length > 0 && el('label', { className: 'list-search' }, icon(SEARCH), el('input', {
         id: 'tim', type: 'search', className: 'field', placeholder: t('search'), 'aria-label': t('search'), value: query, oninput: e => { query = e.target.value; applySearch() },
         oncompositionstart: () => { composing = true }, oncompositionend: () => { composing = false; if (waitingDraw) drawBoard() }
       })),
+      posts.some(p => p.image || p.media) && el('button', {
+        type: 'button', id: 'attachments-only', className: 'btn', 'aria-pressed': String(attachmentsOnly),
+        onclick: () => { attachmentsOnly = !attachmentsOnly; drawBoard(); document.getElementById('attachments-only')?.focus() }
+      }, t('postsWithFiles')),
+      posts.length > 1 && menu('sap-xep', t('sortPosts'), t('sort_' + postOrder),
+        POST_ORDERS.map(order => [order, t('sort_' + order)]), postOrder, order => {
+          postOrder = order
+          store.set('postOrder', order)
+          drawBoard()
+          document.querySelector('#sap-xep summary')?.focus()
+        }),
       codes.length > 1 && menu('loc', t('postLang'), t('postLang') + ': ' + (LANG_NAMES[filter] ?? t('all')), [['all', t('all')], ...codes.map(c => [c, LANG_NAMES[c]])], filter, pick),
       posts.length > 0 && (state.translate || 'Translator' in self) && translateMenu()))
 }
@@ -1103,13 +1387,17 @@ function drawBoard() {
   const scrolled = document.querySelector('.wall.cols')?.scrollLeft
   const waiting = posts.filter(p => !p.approved && !p.feedback).length
   const codes = Object.keys(LANG_NAMES).filter(code => posts.some(p => p.lang === code))
-  const available = ['all', ...(user ? ['mine'] : []), ...(teacher && waiting ? ['waiting'] : []), ...codes]
+  const available = ['all', ...(user ? ['mine'] : []), ...(user && !state.archive ? ['saved'] : []), ...(teacher && waiting ? ['waiting'] : []), ...codes]
   if (!available.includes(filter)) filter = 'all'
-  const matches = { all: () => true, mine: p => p.mine, waiting: p => !p.approved && !p.feedback }
-  const shown = posts.filter(matches[filter] ?? (p => p.lang === filter))
+  if (!posts.some(p => p.image || p.media)) attachmentsOnly = false
+  const matches = { all: () => true, mine: p => p.mine, saved: p => p.saved, waiting: p => !p.approved && !p.feedback }
+  const matchesView = matches[filter] ?? (p => p.lang === filter)
+  const dateOrder = (a, b) => (a.created - b.created || a.id - b.id) * (postOrder === 'oldest' ? 1 : -1)
+  const shown = posts.filter(p => matchesView(p) && (!attachmentsOnly || p.image || p.media))
+    .sort((a, b) => b.pinned - a.pinned || (postOrder === 'popular' ? b.hearts - a.hearts : 0) || dateOrder(a, b))
   lanes = laneCount()
   const columns = board.columns.length
-  const canPost = !state.archive && (teacher || (board.open && (member || !user))), pick = key => { filter = key; drawBoard() }
+  const canPost = !state.archive && (teacher || (board.open && (member || !user) && state.permissions.post)), pick = key => { filter = key; drawBoard() }
   const wall = el('div', { className: 'wall' + (columns ? ' cols' : '') },
     Array.from({ length: columns || lanes }, (_, i) => el('section', { className: 'lane' }, columns > 0 && el('header', { className: 'lane-head' },
       el('h2', {}, board.columns[i]), el('span', { className: 'lane-count' }, shown.filter(p => p.col === i).length)),
@@ -1120,7 +1408,7 @@ function drawBoard() {
   const opened = document.querySelector('.menu[open]')?.id
   app.replaceChildren(siteBar(user, drawBoard), el('main', { className: 'board', 'data-theme': previewTheme ?? themeFor(board.color) },
     boardHeading(board, user, teacher, shown, canPost), boardToolbar(posts, codes, waiting, pick),
-    !shown.length && el('p', { className: 'note' }, t(posts.length ? 'nothing' : canPost ? 'empty' : 'emptyClosed')),
+    !shown.length && el('p', { className: 'note' }, t(filter === 'saved' && !posts.some(p => p.saved) ? 'emptySavedPosts' : posts.length ? 'nothing' : canPost ? 'empty' : 'emptyClosed')),
     el('p', { className: 'note', id: 'khong-thay', hidden: true, role: 'status' }, t('nothing')),
     wall))
   const sections = [...wall.children], heights = sections.map(() => 0)
@@ -1152,6 +1440,8 @@ async function refresh() {
 }
 async function startBoard() {
   try { await refresh() } catch (err) { return failed(err, startBoard) }
+  openLinkedPost()
+  addEventListener('hashchange', openLinkedPost)
   document.fonts.addEventListener('loadingdone', () => { if (composing) waitingDraw = true; else drawBoard() })
   addEventListener('resize', () => { if (laneCount() !== lanes) drawBoard() })
   if (state.archive) return
@@ -1182,4 +1472,5 @@ if (slug) startBoard()
 else if (classId) classPage()
 else if (onSettingsPage) { addEventListener('hashchange', settingsPage); settingsPage() }
 else if (onLibraryPage) { addEventListener('hashchange', libraryPage); libraryPage() }
+else if (onPlannerPage || onCalendarPage || onSchedulePage || onStudyPage || onPracticePage) learningPage()
 else home()
