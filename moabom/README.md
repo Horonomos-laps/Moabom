@@ -10,6 +10,14 @@ npm run demo
 
 Mở địa chỉ hiện trong cửa sổ lệnh. Chọn **Thử vai học sinh**, **Thử vai giáo viên** hoặc **Mở bảng mẫu**. Trên máy Mac, trang tự mở trong trình duyệt. Dữ liệu mẫu lưu ở thư mục tạm đến khi tắt chương trình. Các nút thử vai chỉ hoạt động với `npm run demo` trên chính máy đó.
 
+Bản mẫu đổi tên lớp, bảng và bài mẫu theo tiếng Hàn hoặc tiếng Việt khi đổi ngôn ngữ. Tên và bài do người dùng nhập được hiển thị theo nội dung đã lưu.
+
+**Việc cần làm** và **Lịch học** dùng chung một kế hoạch cá nhân. Người dùng có thể đặt ngày đến hạn, gắn việc với lớp, ghi chú và đánh dấu hoàn thành. Việc chưa xong hiện trên **Hôm nay**. Kế hoạch lưu riêng theo tài khoản trong trình duyệt hiện tại.
+
+Giáo viên thêm các tiết lặp hằng tuần từ **Lịch học → Thời khóa biểu** hoặc từ trang lớp. Học sinh chỉ thấy tiết của lớp mình tham gia. Lịch và tiết sắp tới dùng giờ Hàn Quốc. **Góc học tập** chứa ghi chú riêng có thể tìm, lọc theo lớp và ghim, cùng đồng hồ tập trung 15, 25 hoặc 45 phút và nghỉ 5 phút. Ghi chú và đồng hồ lưu trong trình duyệt hiện tại.
+
+Trong **Ôn tập**, một bộ thẻ dùng được cho cả lật thẻ tự nhớ và trắc nghiệm khi có ít nhất ba đáp án khác nhau. Tiến độ lưu riêng trong trình duyệt. **Thông báo lớp** do giáo viên phụ trách đăng và ghim. Thành viên xem thông báo từ trang lớp và mục **Hôm nay**.
+
 ## Chạy thật
 
 ```sh
@@ -19,7 +27,17 @@ npm start
 
 Mở <http://localhost:3000> và đăng nhập.
 
-Tài khoản dùng tên đăng nhập và mật khẩu nội bộ. Giáo viên vào trang lớp, chọn **Học sinh** rồi **Thêm học sinh** để cấp tài khoản. Giáo viên chuyển mật khẩu riêng cho từng học sinh. Học sinh đổi mật khẩu trong **Cài đặt** sau khi vào được.
+Người từ đủ 18 tuổi có thể gửi yêu cầu tạo tài khoản giáo viên. Tài khoản nhà trường được cấp khi cài đặt mở **Duyệt tài khoản giáo viên** và xác nhận đã kiểm tra danh tính, tư cách giáo viên bên ngoài Moabom. Giáo viên được duyệt quản lý lớp mình tạo và lớp được giao đồng giảng. Chủ lớp hoặc tài khoản nhà trường có thể cấp hoặc gỡ đồng giảng và sửa thông tin lớp.
+
+Học sinh từ đủ 14 tuổi có thể tự đăng ký. Người từ đủ 14 đến dưới 18 tuổi chọn vai trò giáo viên vẫn nhận tài khoản học sinh. Ứng dụng tính theo ngày tại Hàn Quốc và lưu cấp học, không lưu ngày sinh. Cấp học mặc định theo tuổi khi đăng ký: tiểu học đến 10, THCS từ 11 đến 14, THPT từ 15. Mốc này phục vụ giao diện, trường có thể cấp tài khoản cho học sinh theo cấp học thực tế.
+
+Nhà trường cấp tài khoản từ **Học sinh → Cấp tài khoản học sinh** sau khi đã xác minh và lưu sự đồng ý của người giám hộ. Moabom ghi nhận người xác nhận và thời điểm mà không yêu cầu tải hồ sơ người giám hộ lên. Gửi mật khẩu cấp sẵn qua kênh riêng để học sinh đổi trong **Cài đặt**. Với tài khoản đã có, giáo viên chọn **Mời học sinh**. Học sinh xem tên lớp và người mời trên trang chủ rồi chọn **Vào lớp** hoặc **Từ chối**. Lời mời có hiệu lực 7 ngày và có thể thu hồi.
+
+### Nâng cấp từ bản đã cho tự đăng ký
+
+- Giáo viên tự đăng ký ở bản trước cần được nhà trường duyệt. Phiên đăng nhập cũ của tài khoản đó bị chặn. Yêu cầu giáo viên đời cũ chưa có thông tin phân loại tuổi cần đăng ký lại bằng tên và mật khẩu cũ trước khi duyệt.
+- Tài khoản học sinh tự đăng ký cũ thuộc nhóm tiểu học hoặc THCS chưa có thông tin để phân biệt mốc 14 tuổi. Học sinh có thể xác nhận lại tuổi với tên và mật khẩu cũ nếu đã đủ tuổi. Nhà trường cũng có thể xác nhận sự đồng ý đã được lưu mà không đổi mật khẩu.
+- Quyền chủ lớp hiện có được chuyển sang danh sách giáo viên của lớp. Rà soát danh sách lớp và tài khoản cấp thủ công từ bản thử trước khi đưa dữ liệu thật vào. Những tài khoản và lượt tham gia từ bản trước không phải bằng chứng đã có sự đồng ý.
 
 ## Vercel và máy chủ Ubuntu
 
@@ -34,11 +52,11 @@ Khi đổi tên miền chính, cập nhật `PUBLIC_ORIGIN`. Dùng cùng một t
 
 | | Giáo viên | Học sinh |
 |---|---|---|
-| Tạo bằng | lệnh `npm run teacher -- <tên>` trên máy chủ | giáo viên, ở nút **Học sinh** trong trang lớp |
+| Tạo bằng | tự đăng ký từ 18 tuổi, hoặc lệnh `npm run teacher -- <tên>` cho giáo viên quản trị | tự đăng ký hoặc giáo viên cấp từ trang lớp |
 | Quên mật khẩu | chạy lại lệnh trên | giáo viên đặt lại |
 | Làm được | tạo lớp và bảng, sửa và xóa mọi bài, quản lý học sinh | xem bảng của lớp mình, đăng bài, bình luận, thả tim, sửa và xóa bài của mình |
 
-Không có tài khoản quản trị: mọi giáo viên có quyền như nhau trên mọi lớp và mọi học sinh. Người ngoài lớp không xem được bảng, trừ khi giáo viên bật cho xem bằng link. Mọi người thấy bút danh, riêng giáo viên thấy thêm tên tài khoản.
+Giáo viên tự đăng ký quản lý lớp mình tạo, bao gồm thành viên, bảng và bài đăng. Quyền quản lý toàn trường, đặt lại mật khẩu hoặc xóa tài khoản học sinh dành cho giáo viên được cấp quyền trước đó. Người ngoài lớp không xem được bảng, trừ khi giáo viên bật cho xem bằng link. Mọi người thấy bút danh, riêng giáo viên thấy thêm tên tài khoản.
 
 ## Cài đặt
 
@@ -87,7 +105,9 @@ Khi máy chủ đang chạy, chụp một bản sao nhất quán rồi sao lưu 
 DATA_DIR=<thư mục dữ liệu> npm run snapshot -- <tệp đích chưa có>
 ```
 
-Tệp đích chứa toàn bộ tài khoản và bài của học sinh, chỉ người chạy lệnh đọc được. Khi máy chủ đã tắt, có thể chép cả thư mục `data/`.
+Tệp đích chứa dữ liệu tài khoản và bài trên máy chủ. Giữ quyền đọc giới hạn cho người vận hành. Khi có bảng đã chuyển sang kho lưu trữ riêng, sao lưu cả kho đó theo cùng quy trình.
+
+Trước đợt thử với dữ liệu thật, nhà trường cần chỉ định nơi lưu ngoài máy chủ, người được phép khôi phục và thời hạn giữ bản sao. Chuyển bản sao qua kênh được trường phê duyệt, rồi khôi phục vào thư mục dữ liệu thử riêng. Kiểm tra đăng nhập, quyền lớp, nội dung và tệp đính kèm trên bản phục hồi. Quy trình này cần được kiểm chứng trên Ubuntu và kho thật trước khi mở bài nộp riêng tư. Thư mục Drive lưu bản xuất từng bảng của giáo viên phục vụ xem lại. Bản sao vận hành cần bao phủ toàn bộ dữ liệu được phép lưu.
 
 ## Lưu trữ bảng
 

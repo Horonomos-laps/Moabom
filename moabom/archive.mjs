@@ -3,6 +3,7 @@ import { createReadStream, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { validName } from './store.mjs'
 
 export const DAY = 24 * 60 * 60 * 1000
 export const ARCHIVE_AGE = 60 * DAY
@@ -20,7 +21,7 @@ const tableQuery = (table, fields) => table === 'posts' ?
   `SELECT ${fields} FROM ${table} WHERE post IN (SELECT id FROM posts WHERE board = ?)`
 
 export function archiveFolder(teacher) {
-  return typeof teacher === 'string' && /^[\p{L}\p{N}._-]{1,40}$/u.test(teacher) ? 'gv-' + teacher : null
+  return typeof teacher === 'string' && validName(teacher) ? 'gv-' + teacher : null
 }
 
 export function archivePath(dir, slug, teacher) {
